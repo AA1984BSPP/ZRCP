@@ -1,0 +1,3129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+  <title>ZRCP – SART + 2-back (site unique)</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#0f1620; --muted:#9db0c7; --text:#e8eef6;
+      --line:rgba(255,255,255,.12); --ok:#3ddc97; --bad:#ff5c7a; --accent:#4dd2ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:
+      radial-gradient(1200px 700px at 20% 10%, rgba(77,210,255,.10), transparent 60%),
+      radial-gradient(900px 600px at 80% 30%, rgba(61,220,151,.08), transparent 55%),
+      var(--bg);
+      color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
+    .wrap{max-width:1100px;margin:0 auto;padding:clamp(10px,2vw,16px)}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+      border:1px solid var(--line); border-radius:18px; padding:clamp(12px,2vw,16px); box-shadow:0 18px 50px rgba(0,0,0,.35)}
+    h1{margin:0 0 6px;font-size:clamp(16px,2.2vw,20px)}
+    .sub{color:var(--muted);margin:0 0 12px;font-size:clamp(12px,1.6vw,13px);line-height:1.35}
+    .tabs{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 10px}
+    .tab{padding:12px 14px;border-radius:999px;border:1px solid var(--line);
+      background:rgba(255,255,255,.04); cursor:pointer; user-select:none;
+      touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+      min-height:48px; display:flex; align-items:center; justify-content:center;
+      font-size:clamp(13px,1.8vw,15px); flex:0 0 auto}
+    .tab.active{border-color:rgba(77,210,255,.55); background:rgba(77,210,255,.10)}
+    .panel{display:none}
+    .panel.active{display:block}
+
+    .grid{display:grid;grid-template-columns: 1fr 1.8fr; gap:12px; align-items:start}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input,select,textarea{
+      width:min(420px, 100%);
+      padding:12px 12px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background:rgba(0,0,0,.2);
+      color:var(--text);
+      min-height:48px;
+      touch-action:manipulation;
+      -webkit-tap-highlight-color:transparent
+    }
+    textarea{min-height:92px; width:100%}
+
+    button{
+      padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+      background:rgba(255,255,255,.06); color:var(--text); cursor:pointer;
+      min-height:48px; touch-action:manipulation; -webkit-tap-highlight-color:transparent
+    }
+    button.primary{border-color:rgba(77,210,255,.55); background:rgba(77,210,255,.14); font-weight:800}
+    button.danger{border-color:rgba(255,92,122,.6); background:rgba(255,92,122,.10); font-weight:800}
+    button:disabled{opacity:.45; cursor:not-allowed}
+
+    .hint{font-size:13px;color:var(--muted);line-height:1.4}
+    .pill{display:inline-flex;gap:8px;align-items:center;padding:10px 12px;border-radius:999px;
+      border:1px solid var(--line); background:rgba(0,0,0,.15); font-size:13px; color:var(--muted)}
+    .msg{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.15);color:var(--muted)}
+    .msg.ok{border-color:rgba(61,220,151,.5); background:rgba(61,220,151,.08); color:var(--text)}
+    .msg.bad{border-color:rgba(255,92,122,.55); background:rgba(255,92,122,.08); color:var(--text)}
+    .sep{height:1px;background:var(--line);margin:14px 0}
+
+    .stage{
+      margin-top:10px;
+      border-radius:18px;
+      border:1px solid var(--line);
+      background:rgba(0,0,0,.18);
+      height:clamp(280px, 44vh, 460px);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+      position:relative; overflow:hidden; user-select:none;-webkit-user-select:none
+    }
+    .stimBig{font-size:clamp(84px,18vw,200px); font-weight:950; letter-spacing:2px; line-height:1}
+    .maskBig{font-size:clamp(56px,12vw,130px); font-weight:900; letter-spacing:2px; color:rgba(232,238,246,.22); line-height:1}
+    .countdown{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(74px,16vw,180px);font-weight:950;letter-spacing:2px;
+      background:rgba(11,15,20,.85);backdrop-filter:blur(4px);}
+    .feedbackDot{position:absolute; top:14px; right:14px; width:18px; height:18px; border-radius:999px; opacity:0; transform:scale(.9)}
+    .feedbackDot.ok{background:var(--ok)}
+    .feedbackDot.bad{background:var(--bad)}
+    .feedbackDot.show{opacity:1; transform:scale(1); transition:all .12s ease}
+    .flashOverlay{position:absolute; inset:0; opacity:0; pointer-events:none;}
+    .flashOverlay.ok{background:rgba(61,220,151,.16)}
+    .flashOverlay.bad{background:rgba(255,92,122,.16)}
+    .flashOverlay.show{opacity:1; transition:opacity .12s ease}
+    .flashText{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-weight:900; font-size:44px; opacity:.85}
+
+    .bigBtn{
+      width:min(360px, 92vw);
+      height:clamp(64px, 10vh, 82px);
+      border-radius:999px; font-size:clamp(15px, 2.2vw, 18px); font-weight:900;
+      border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.08)
+    }
+    .bigBtn.primary{border-color:rgba(77,210,255,.6); background:rgba(77,210,255,.16)}
+    .bigBtn.ok{border-color:rgba(61,220,151,.65); background:rgba(61,220,151,.16)}
+    .bigBtn.bad{border-color:rgba(255,92,122,.7); background:rgba(255,92,122,.14)}
+    .btnFlashOk{box-shadow:0 0 0 6px rgba(61,220,151,.20) inset, 0 0 0 3px rgba(61,220,151,.18);}
+    .btnFlashBad{box-shadow:0 0 0 6px rgba(255,92,122,.18) inset, 0 0 0 3px rgba(255,92,122,.16);}
+
+    .kpi{display:grid;grid-template-columns:repeat(2,1fr); gap:10px; margin-top:12px}
+    .k{padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.15)}
+    .k .t{font-size:12px;color:var(--muted)}
+    .k .v{font-size:18px;font-weight:800;margin-top:4px}
+
+    .gaugeWrap{
+      position:fixed;right:14px;top:50%;transform:translateY(-50%);
+      z-index:9999;display:none;user-select:none;pointer-events:none
+    }
+    .gauge{height:220px;width:44px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);overflow:hidden;position:relative}
+    .gaugeFill{position:absolute;left:0;right:0;bottom:0;height:0%;background:rgba(77,210,255,.30);border-top:1px solid rgba(77,210,255,.55)}
+    .gaugeLabel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;color:var(--muted);font-weight:800}
+
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr 1.8fr; min-height:46px}
+      .row{flex-direction:column;align-items:stretch}
+      input,select,textarea{width:100%}
+      .kpi{grid-template-columns:1fr}
+      .gaugeWrap{display:none !important;}
+      .pill{width:100%; justify-content:center}
+    }
+
+    @media (max-width: 380px){
+      .stage{height:clamp(240px, 42vh, 360px)}
+    }
+
+    /* Home notices */
+    .noticeCard{
+      border:1px solid rgba(255,255,255,.14);
+      background:rgba(0,0,0,.18);
+      border-radius:16px;
+      padding:14px;
+      margin-top:10px;
+    }
+    .noticeTitle{
+      margin:0 0 8px;
+      font-size:clamp(16px, 2.2vw, 20px);
+      font-weight:900;
+      letter-spacing:.2px;
+    }
+    .noticeText{
+      margin:0;
+      font-size:clamp(14px, 1.9vw, 16px);
+      line-height:1.55;
+      color:rgba(232,238,246,.92);
+    }
+    .noticeBullets{
+      margin:8px 0 0;
+      padding-left:18px;
+      font-size:clamp(14px, 1.9vw, 16px);
+      line-height:1.55;
+      color:rgba(232,238,246,.90);
+    }
+    .noticeBullets b{color:var(--text)}
+    
+    /* Fullscreen: show ONLY the test area + response button(s) */
+    body.isFullscreen .tabs,
+    body.isFullscreen .sub,
+    body.isFullscreen h1,
+    body.isFullscreen #panelHome,
+    body.isFullscreen #panelGlobal { display:none !important; }
+
+    body.isFullscreen .wrap{max-width:none;padding:0 !important;}
+    body.isFullscreen .card{
+      border:none !important; border-radius:0 !important; box-shadow:none !important;
+      padding:10px !important;
+      background:rgba(0,0,0,.10) !important;
+    }
+
+    /* In test panels, hide the settings column and keep the test column */
+    body.isFullscreen #panelSart .grid,
+    body.isFullscreen #panel2back .grid{ grid-template-columns: 1fr !important; }
+
+    body.isFullscreen #panelSart .grid > div:first-child,
+    body.isFullscreen #panel2back .grid > div:first-child{ display:none !important; }
+
+    /* Keep only stage + main response buttons + STOP (hide exports / send / KPIs in fullscreen) */
+    body.isFullscreen #sartKpi,
+    body.isFullscreen #sartExportBtn,
+    body.isFullscreen #sartSendBtn,
+    body.isFullscreen #sartSendMsg,
+    body.isFullscreen #sartInfoMsg,
+    body.isFullscreen #b2Kpi,
+    body.isFullscreen #b2ExportBtn,
+    body.isFullscreen #b2SendBtn,
+    body.isFullscreen #b2SendMsg { display:none !important; }
+
+    /* Make stage take more screen */
+    body.isFullscreen .stage{ height: calc(100vh - 140px) !important; }
+
+    /* Keep stop buttons visible and a bit larger */
+    body.isFullscreen #sartStopBtn,
+    body.isFullscreen #b2StopBtn{ font-size:16px; padding:14px 16px; }
+
+    /* Center the controls under the stage */
+    body.isFullscreen #panelSart .row,
+    body.isFullscreen #panel2back .row{ justify-content:center !important; }
+    
+    /* Discreet stop button (touch-friendly) */
+    .fsStop{
+      position:absolute;
+      top:10px; left:10px;
+      padding:8px 10px;
+      min-height:auto;
+      border-radius:999px;
+      font-size:12px;
+      border:1px solid rgba(255,255,255,.18);
+      background:rgba(0,0,0,.18);
+      color:rgba(232,238,246,.85);
+      opacity:.55;
+      z-index:50;
+      backdrop-filter: blur(4px);
+    }
+    .fsStop:hover{opacity:.85}
+    .fsStop:active{opacity:1}
+    .fsStop.hidden{display:none}
+
+    .tapHint{
+      position:absolute;
+      inset:0;
+      display:none;
+      place-items:center;
+      background:rgba(11,15,20,.70);
+      backdrop-filter:blur(4px);
+      z-index:40;
+      text-align:center;
+      padding:18px;
+    }
+    .tapHint .t1{font-weight:950;font-size:clamp(18px,3vw,22px);margin-bottom:6px}
+    .tapHint .t2{color:rgba(232,238,246,.85);font-size:clamp(13px,2.2vw,15px);line-height:1.4}
+    
+    /* Discreet color coding */
+    button.primary.sart{ border-color: rgba(61,220,151,.55); background: rgba(61,220,151,.12); }
+    button.primary.b2{ border-color: rgba(168,108,255,.55); background: rgba(168,108,255,.10); }
+    .tab.sart.active{ border-color: rgba(61,220,151,.55); background: rgba(61,220,151,.10); }
+    .tab.b2.active{ border-color: rgba(168,108,255,.55); background: rgba(168,108,255,.10); }
+
+    /* Theming per test (subtle) */
+    .sartTheme .stage{ border-color: rgba(61,220,151,.22); }
+    .b2Theme .stage{ border-color: rgba(168,108,255,.22); }
+    .sartTheme .pill{ border-color: rgba(61,220,151,.22); }
+    .b2Theme .pill{ border-color: rgba(168,108,255,.22); }
+    .tab.sart{ border-color: rgba(61,220,151,.20); }
+    .tab.b2{ border-color: rgba(168,108,255,.20); }
+    .tab.sart.active{ border-color: rgba(61,220,151,.55); background: rgba(61,220,151,.10); }
+    .tab.b2.active{ border-color: rgba(168,108,255,.55); background: rgba(168,108,255,.10); }
+
+    /* Stronger (still discreet) tab framing */
+    .tab.sart{ border-color: rgba(61,220,151,.35) !important; box-shadow: 0 0 0 1px rgba(61,220,151,.10) inset; }
+    .tab.b2{ border-color: rgba(168,108,255,.35) !important; box-shadow: 0 0 0 1px rgba(168,108,255,.10) inset; }
+    .tab.sart.active{
+      border-color: rgba(61,220,151,.75) !important;
+      background: rgba(61,220,151,.14) !important;
+      box-shadow: 0 0 0 2px rgba(61,220,151,.18) inset, 0 8px 24px rgba(61,220,151,.06);
+    }
+    .tab.b2.active{
+      border-color: rgba(168,108,255,.78) !important;
+      background: rgba(168,108,255,.13) !important;
+      box-shadow: 0 0 0 2px rgba(168,108,255,.18) inset, 0 8px 24px rgba(168,108,255,.06);
+    }
+
+    /* Colored framing for settings panes */
+    .settingsPane{
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:16px;
+      padding:14px;
+      background:rgba(0,0,0,.14);
+    }
+    .sartTheme .settingsPane{ border-color: rgba(61,220,151,.28); box-shadow: 0 0 0 1px rgba(61,220,151,.08) inset; }
+    .b2Theme .settingsPane{ border-color: rgba(168,108,255,.28); box-shadow: 0 0 0 1px rgba(168,108,255,.08) inset; }
+
+    /* settingsPane color accents stronger (border only) */
+    .settingsPane{ background:rgba(0,0,0,.12) !important; }
+    .settingsPane.sart{
+      border-color: rgba(61,220,151,.55) !important;
+      box-shadow: 0 0 0 1px rgba(61,220,151,.16) inset !important;
+    }
+    .settingsPane.b2{
+      border-color: rgba(168,108,255,.55) !important;
+      box-shadow: 0 0 0 1px rgba(168,108,255,.16) inset !important;
+    }
+
+/* v15: consistent tab sizing + stronger accents */
+.tabs{
+  display:grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap:10px !important;
+}
+.tab{ justify-content:center !important; text-align:center !important; }
+
+/* Stronger (still elegant) SART border */
+.settingsPane.sart{
+  border-color: rgba(61,220,151,.75) !important;
+  box-shadow: 0 0 0 1px rgba(61,220,151,.22) inset !important;
+}
+/* Ensure 2-back is ONLY violet */
+.settingsPane.b2{
+  border-color: rgba(168,108,255,.70) !important;
+  box-shadow: 0 0 0 1px rgba(168,108,255,.20) inset !important;
+}
+.b2Theme .stage{ border-color: rgba(168,108,255,.32) !important; }
+
+/* v16 b2 look like SART (big stimulus + large button) */
+#b2Stage{ position:relative; }
+#b2Stim{
+  font-size: clamp(72px, 14vw, 170px) !important;
+  font-weight: 950 !important;
+  letter-spacing: -1px;
+}
+#b2Stage .countdown{
+  font-size: clamp(28px, 7vw, 54px) !important;
+  font-weight: 950 !important;
+}
+.b2Theme #b2RespBtn{
+  width: min(680px, 92vw);
+  margin: 0 auto;
+  min-height: 74px;
+  border-radius: 999px;
+  font-size: clamp(18px, 2.8vw, 26px);
+  border-color: rgba(78,156,255,.40);
+  background: rgba(78,156,255,.10);
+}
+.b2Theme #b2RespBtn:disabled{
+  opacity:.45;
+}
+.b2Theme #b2Stage{
+  border-color: rgba(168,108,255,.35) !important;
+}
+
+/* v18 b2 respond button like SART */
+.b2Theme #b2BtnTarget{
+  width: min(680px, 92vw);
+  margin: 0 auto;
+  min-height: 74px;
+  border-radius: 999px;
+  font-size: clamp(18px, 2.8vw, 26px);
+  border-color: rgba(78,156,255,.40);
+  background: rgba(78,156,255,.10);
+}
+.b2Theme #b2BtnTarget:disabled{ opacity:.45; }
+#b2Display{ font-size: clamp(72px, 14vw, 170px) !important; font-weight:950 !important; }
+
+/* v22 b2 look like SART screenshot */
+#b2Display{
+  font-size: clamp(72px, 14vw, 170px) !important;
+  font-weight: 950 !important;
+  letter-spacing:-1px;
+}
+.b2Theme #b2BtnTarget{
+  width: min(680px, 92vw);
+  margin: 0 auto;
+  min-height: 74px;
+  border-radius: 999px;
+  font-size: clamp(18px, 2.8vw, 26px);
+  border-color: rgba(78,156,255,.40);
+  background: rgba(78,156,255,.10);
+}
+.b2Theme #b2BtnTarget:disabled{ opacity:.45; }
+
+
+/* v2: Prêt / ID manquant styling */
+.idleHint{
+  font-size: clamp(18px, 3.6vw, 28px);
+  font-weight: 950;
+  opacity: .86;
+}
+
+/* v2: feedback ONLY by stage border */
+.flashOverlay, .feedbackDot{ display:none !important; }
+.stage.fbOK{ border-color: rgba(61,220,151,.75) !important; box-shadow: 0 0 0 2px rgba(61,220,151,.18) inset !important; }
+.stage.fbBAD{ border-color: rgba(255,80,80,.78) !important; box-shadow: 0 0 0 2px rgba(255,80,80,.16) inset !important; }
+
+/* v2: 2-back look like SART (big stimulus + pill respond button) */
+#b2Display{
+  font-size: clamp(72px, 14vw, 170px) !important;
+  font-weight: 950 !important;
+  letter-spacing: -1px;
+}
+.b2Theme #b2BtnTarget{
+  width: min(680px, 92vw);
+  margin: 0 auto;
+  min-height: 74px;
+  border-radius: 999px;
+  font-size: clamp(18px, 2.8vw, 26px);
+  border-color: rgba(78,156,255,.40);
+  background: rgba(78,156,255,.10);
+}
+.b2Theme #b2BtnTarget:disabled{ opacity:.45; }
+
+/* v2: reorder controls vs exports without DOM surgery */
+.row.testControlsInStage{ flex-wrap: wrap; align-items:center; }
+.row.testControlsInStage > button{ order: 10; }
+.row.testControlsInStage #sartFsBtn,
+.row.testControlsInStage #sartStartBtn,
+.row.testControlsInStage #sartStopBtn,
+.row.testControlsInStage #b2FsBtn,
+.row.testControlsInStage #b2StartBtn,
+.row.testControlsInStage #b2StopBtn{ order: 1; }
+
+.row.testControlsInStage #sartExportBtn,
+.row.testControlsInStage #sartSendBtn,
+.row.testControlsInStage #b2ExportBtn,
+.row.testControlsInStage #b2SendBtn{
+  order: 20;
+}
+.row.testControlsInStage .exportBreak{
+  order: 15;
+  flex-basis: 100%;
+  height: 0;
+}
+
+/* v3: controls moved near exports */
+.row.controlRow{ justify-content:center; gap:10px; flex-wrap:wrap; }
+
+
+/* v4: 2-back layout polish (closer to SART) */
+.b2Theme #b2Stage{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap: 18px;
+  padding-top: 18px;
+}
+#b2MiniGauge{
+  position:absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 14px;
+  font-weight: 850;
+  opacity:.7;
+}
+#b2MiniBarWrap{
+  position:absolute;
+  top: 34px;
+  right: 12px;
+  width: 110px;
+  height: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.06);
+  overflow:hidden;
+  opacity:.7;
+}
+#b2MiniBar{
+  height:100%;
+  width:0%;
+  background: rgba(255,255,255,.45);
+}
+.b2Theme #b2BtnTarget{
+  margin-top: 6px;
+}
+/* v4: feedback outline on respond button (discrete) */
+.b2Theme #b2BtnTarget.fbOK{ box-shadow: 0 0 0 3px rgba(61,220,151,.35) !important; border-color: rgba(61,220,151,.80) !important; }
+.b2Theme #b2BtnTarget.fbBAD{ box-shadow: 0 0 0 3px rgba(255,80,80,.30) !important; border-color: rgba(255,80,80,.82) !important; }
+
+
+/* v5: make stages equally wide + ensure 2-back button visible */
+.stage{
+  width: 100% !important;
+  max-width: 920px !important;
+  margin-left:auto !important;
+  margin-right:auto !important;
+}
+/* 2-back: avoid cutting the response button */
+#b2Stage{
+  justify-content:flex-start !important;
+  padding-top: 18px !important;
+  padding-bottom: 16px !important;
+}
+#b2Actions{
+  margin-top: 18px !important;
+  margin-bottom: 10px !important;
+  padding-bottom: 6px !important;
+}
+
+
+/* v6: stage layout so stimulus centers and buttons stay visible (normal + fullscreen) */
+#sartStage, #b2Stage{
+  justify-content:flex-start !important;
+  align-items:center !important;
+  padding: 18px 14px !important;
+  overflow: visible !important;
+}
+#sartDigit, #b2Display{
+  flex: 1 1 auto !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  text-align:center !important;
+}
+#sartActions, #b2Actions{
+  margin-top: 18px !important;
+  margin-bottom: 10px !important;
+  width:100% !important;
+  display:flex !important;
+  justify-content:center !important;
+}
+body.isFullscreen .stage{ height: calc(100vh - 40px) !important; overflow: hidden !important; }
+body.isFullscreen #sartStage, body.isFullscreen #b2Stage{ overflow: hidden !important; }
+body.isFullscreen #sartRespBtn, body.isFullscreen #b2BtnTarget{ display:inline-flex !important; }
+
+
+/* v7: fullscreen - keep response buttons visible by reserving space below stage */
+body.isFullscreen .stage{ height: calc(100vh - 260px) !important; } /* stage smaller so rows below remain visible */
+body.isFullscreen #panelSart .row,
+body.isFullscreen #panel2back .row{ margin-top: 10px !important; }
+
+/* v7: 2-back feedback outline on respond button */
+#b2BtnTarget.fbOK{ box-shadow: 0 0 0 3px rgba(61,220,151,.35) !important; border-color: rgba(61,220,151,.80) !important; }
+#b2BtnTarget.fbBAD{ box-shadow: 0 0 0 3px rgba(255,80,80,.30) !important; border-color: rgba(255,80,80,.82) !important; }
+
+/* v7: ensure exports never overlap the response button */
+#panel2back .exportsZone, #panelSart .exportsZone{ margin-top: 18px; }
+
+
+/* v8: center label inside 2-back respond button */
+#b2BtnTarget{
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* v8: SART-like circular feedback around the 2-back respond button */
+#b2BtnTarget{ position: relative !important; overflow: visible !important; }
+#b2BtnTarget::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform: translate(-50%,-50%);
+  width: 112px;
+  height: 112px;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  opacity: 0;
+  pointer-events:none;
+  transition: opacity .06s ease;
+}
+#b2BtnTarget.fbOK::after{
+  border-color: rgba(61,220,151,.85);
+  opacity: 1;
+}
+#b2BtnTarget.fbBAD::after{
+  border-color: rgba(255,80,80,.88);
+  opacity: 1;
+}
+
+
+/* v11: SART fullscreen - center digit in stage area, keep actions at bottom */
+#sartStage{
+  display:flex !important;
+  flex-direction:column !important;
+}
+#sartDigit{
+  flex: 1 1 auto !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  text-align:center !important;
+}
+#sartActions{
+  width:100% !important;
+  display:flex !important;
+  justify-content:center !important;
+  margin-top:auto !important;
+}
+/* Ensure "Répondre" label centered in its button (SART + 2-back) */
+#sartRespBtn, #b2BtnTarget{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  text-align:center !important;
+}
+
+/* v11: 2-back feedback around the button (very visible) */
+#b2BtnTarget{ position: relative !important; overflow: visible !important; }
+#b2BtnTarget.fbOK{ box-shadow: 0 0 0 4px rgba(61,220,151,.40) !important; border-color: rgba(61,220,151,.90) !important; }
+#b2BtnTarget.fbBAD{ box-shadow: 0 0 0 4px rgba(255,80,80,.35) !important; border-color: rgba(255,80,80,.92) !important; }
+#b2BtnTarget::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform: translate(-50%,-50%);
+  width: 120px;
+  height: 120px;
+  border-radius: 999px;
+  border: 4px solid transparent;
+  opacity: 0;
+  pointer-events:none;
+  transition: opacity .06s ease;
+}
+#b2BtnTarget.fbOK::after{ border-color: rgba(61,220,151,.92); opacity: 1; }
+#b2BtnTarget.fbBAD::after{ border-color: rgba(255,80,80,.94); opacity: 1; }
+
+
+/* v12: hard override centering + button visibility */
+body.isFullscreen #panelSart #sartStage{ display:flex !important; flex-direction:column !important; }
+body.isFullscreen #panelSart #sartStage #sartDigit{ flex:1 1 auto !important; display:flex !important; align-items:center !important; justify-content:center !important; width:100% !important; }
+body.isFullscreen #panelSart #sartStage #sartActions{ flex:0 0 auto !important; display:flex !important; justify-content:center !important; width:100% !important; margin-top:auto !important; }
+body.isFullscreen #panelSart #sartRespBtn{ display:inline-flex !important; align-items:center !important; justify-content:center !important; }
+
+#panelSart #sartRespBtn, #panel2back #b2BtnTarget{ display:inline-flex !important; align-items:center !important; justify-content:center !important; text-align:center !important; }
+
+/* 2-back: visible ring feedback around button */
+#panel2back #b2BtnTarget.v12ok{ outline: 4px solid rgba(61,220,151,.92) !important; outline-offset: 6px !important; }
+#panel2back #b2BtnTarget.v12bad{ outline: 4px solid rgba(255,80,80,.94) !important; outline-offset: 6px !important; }
+
+
+/* v13: fix SART fullscreen centering using #sartDisplay (not #sartDigit) */
+body.isFullscreen #panelSart #sartStage{
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:stretch !important;
+}
+body.isFullscreen #panelSart #sartStage #sartDisplay{
+  flex:1 1 auto !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  text-align:center !important;
+}
+body.isFullscreen #panelSart #sartStage #sartActions{
+  flex:0 0 auto !important;
+  display:flex !important;
+  justify-content:center !important;
+  width:100% !important;
+  margin-top:auto !important;
+}
+
+/* v13: 2-back button feedback = discreet contour like SART */
+#panel2back #b2BtnTarget.fbOK{
+  border-color: rgba(61,220,151,.80) !important;
+  box-shadow: 0 0 0 2px rgba(61,220,151,.22) !important;
+}
+#panel2back #b2BtnTarget.fbBAD{
+  border-color: rgba(255,80,80,.82) !important;
+  box-shadow: 0 0 0 2px rgba(255,80,80,.20) !important;
+}
+/* remove heavy v12 outline if present */
+#panel2back #b2BtnTarget.v12ok, #panel2back #b2BtnTarget.v12bad{
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+
+/* v14: move gauges to the right side (discrete) */
+.gaugeWrap{
+  position: fixed !important;
+  right: 14px !important;
+  left: auto !important;
+  top: 92px !important;
+  width: 120px !important;
+  z-index: 50 !important;
+}
+
+/* v14: remove circular ring feedback on 2-back button */
+#b2BtnTarget::after{ display:none !important; opacity:0 !important; }
+
+/* v14: ensure stage border feedback colors are correct */
+#panel2back .stage.fbOK{ border-color: rgba(61,220,151,.75) !important; box-shadow: 0 0 0 2px rgba(61,220,151,.18) inset !important; }
+#panel2back .stage.fbBAD{ border-color: rgba(255,80,80,.78) !important; box-shadow: 0 0 0 2px rgba(255,80,80,.16) inset !important; }
+
+
+/* v15b: gauge right side vertical center */
+.gaugeWrap{
+  right: 14px !important;
+  left: auto !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 60 !important;
+}
+
+
+/* v15c: always-visible right-side % gauge (works even if internal gauge breaks) */
+#sideGauge{
+  position: fixed;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 80;
+  display: none;
+  gap: 8px;
+  align-items: center;
+  font-weight: 900;
+  opacity: .78;
+}
+#sideGaugePct{
+  font-size: 14px;
+  min-width: 44px;
+  text-align: right;
+}
+#sideGaugeTrack{
+  width: 10px;
+  height: 160px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.06);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column-reverse;
+}
+#sideGaugeFill{
+  width: 100%;
+  height: 0%;
+  background: rgba(255,255,255,.46);
+}
+
+
+/* v15d: side gauge always on top (normal + fullscreen) */
+body.isFullscreen #sideGauge{ display:flex; z-index: 200; }
+
+/* v15d: feedback is ONLY a border around "Répondre" buttons */
+#sartRespBtn.btnFlashOk{ border-color: rgba(61,220,151,.80) !important; box-shadow: 0 0 0 2px rgba(61,220,151,.18) !important; }
+#sartRespBtn.btnFlashBad{ border-color: rgba(255,80,80,.82) !important; box-shadow: 0 0 0 2px rgba(255,80,80,.16) !important; }
+
+#b2BtnTarget.fbOK{ border-color: rgba(61,220,151,.80) !important; box-shadow: 0 0 0 2px rgba(61,220,151,.18) !important; }
+#b2BtnTarget.fbBAD{ border-color: rgba(255,80,80,.82) !important; box-shadow: 0 0 0 2px rgba(255,80,80,.16) !important; }
+
+
+/* v15e: ensure sideGauge is visible when JS sets display:flex */
+#sideGauge{ pointer-events:none; }
+
+/* v15w: 2-back results should not sit behind the big response button */
+#b2Actions{
+  margin-top: 18px !important;
+  margin-bottom: 10px !important;
+}
+
+
+/* PATCH v17: single gauge only (right side), no duplicate gauges */
+.gaugeWrap{display:none !important;}
+#b2Mini{display:none !important;}
+
+
+/* v21: responsive mobile+desktop patch */
+:root{
+  /* iOS safe-area support */
+  --safe-top: env(safe-area-inset-top);
+  --safe-right: env(safe-area-inset-right);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --safe-left: env(safe-area-inset-left);
+}
+
+/* Prevent iOS Safari zoom on form focus */
+input, select, textarea, button{ font-size:16px; }
+
+/* Make layout respect notches / home indicator */
+.wrap{ padding-left: max(clamp(10px,2vw,16px), var(--safe-left));
+       padding-right:max(clamp(10px,2vw,16px), var(--safe-right));
+       padding-top: max(clamp(10px,2vw,16px), var(--safe-top));
+       padding-bottom: max(clamp(10px,2vw,16px), var(--safe-bottom)); }
+
+/* Use dynamic viewport units when available (mobile browser toolbars) */
+@supports (height: 100dvh){
+  .stage{ height:clamp(280px, 44dvh, 460px); }
+  body.isFullscreen .stage{ height: calc(100dvh - 260px) !important; }
+}
+
+/* Mobile-first tweaks */
+@media (max-width: 640px){
+  /* Mobile layout: settings first, then test (scrollable, no horizontal overflow) */
+  html, body{ width:100%; overflow-x:hidden; }
+  body{ overscroll-behavior: none; }
+
+  /* Tabs: 2x2 grid so it never overflows */
+  .tabs{ grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+  /* Inputs/buttons: prevent iOS zoom + keep within viewport */
+  input, select, textarea, button{ font-size:16px; max-width:100%; }
+
+  /* When in a test tab on mobile, keep everything visible (settings + test), stacked */
+  body.mobileTest{ overflow:auto; }
+  body.mobileTest .wrap{ padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px; }
+  body.mobileTest .card{ padding:12px !important; }
+
+  body.mobileTest #panelSart .grid,
+  body.mobileTest #panel2back .grid{ grid-template-columns: 1fr !important; }
+
+  /* Ensure settings panes are shown on mobile */
+  body.mobileTest #panelSart .grid > div:first-child,
+  body.mobileTest #panel2back .grid > div:first-child{ display:block !important; }
+
+  /* Stage height tuned for mobile: leaves space for controls below */
+  body.mobileTest .stage{
+    width: 100% !important;
+    max-width: 920px !important;
+    height: min(52dvh, 420px) !important;
+  }
+
+  /* Response buttons stay comfortably visible */
+  .bigBtn{ width: min(680px, 96vw); }
+
+  /* Keep the right-side gauge from covering content on very small screens */
+  #sideGauge{ opacity:.85; }
+}
+
+
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>ZRCP – Site unique (SART + 2-back)</h1>
+      <p class="sub">
+        1 seul fichier HTML, 2 tests. <b>Un seul numéro d’anonymat</b> (auto-généré) pour relier les deux tests.
+        Chaque test envoie ses données vers <b>son Google Sheet dédié</b> (URL Web App différente possible).
+      </p>
+
+      <div class="tabs" role="tablist" aria-label="Navigation">
+        <div class="tab active" id="tabHome" role="tab" aria-selected="true">Accueil</div>
+        <div class="tab" id="tabGlobal" role="tab" aria-selected="false">Anonymat</div>
+        <div class="tab sart" id="tabSart" role="tab" aria-selected="false">SART</div>
+        <div class="tab b2" id="tab2back" role="tab" aria-selected="false">2-back</div>
+      </div>
+
+      
+      
+      <!-- HOME -->
+      <section class="panel active" id="panelHome" role="tabpanel" aria-labelledby="tabHome">
+
+        <!-- Full-width: Avant de commencer -->
+        <div class="noticeCard" style="margin-top:6px">
+          <div class="noticeTitle" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <span>Avant de commencer</span>
+            <span class="pill" style="margin:0">🧷 Stop rapide : <b>Échap</b> • 🖥️ Plein écran : bouton ou “Auto”</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap">
+                <div style="min-width:200px">
+                  <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Initiales (obligatoire)</div>
+                  <input id="homeInitials" placeholder="AA" autocomplete="off" inputmode="text" maxlength="6"
+                         style="width:140px;min-height:44px;padding:10px 12px;border-radius:12px">
+                </div>
+                <div>
+                  <div style="font-size:12px;color:var(--muted);margin-bottom:6px">ID</div>
+                  <div class="pill" style="margin:0;min-height:44px;display:flex;align-items:center;justify-content:center">
+                    <span id="homeAnonPreview">—</span>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:12px;color:var(--muted);margin-bottom:6px">&nbsp;</div>
+                  <button class="primary" id="homeComposeAnon" style="min-height:44px">Composer</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <ul class="noticeBullets" style="margin-top:6px">
+            <li>Générer un <b>ID d’anonymat</b> (commun SART + 2-back) dans l’onglet <b>Anonymat</b>, puis (idéalement) <b>verrouiller</b>.</li>
+            <li>Régler les paramètres si besoin (durée, timing, probabilité de cible…).</li>
+            <li>Lancer le test, puis <b>export local</b> (XLS/CSV) ou <b>envoi Google Sheets</b> (un fichier par test, onglet nommé automatiquement).</li>
+          </ul>
+          <div class="row testControlsInStage" style="margin-top:10px">
+            <button class="primary" id="goAnon">Aller à Anonymat</button>
+          </div>
+        </div>
+
+        <div class="sep"></div>
+
+        <!-- Two panels: SART left / 2-back right -->
+        <div class="grid" style="grid-template-columns: 1fr 1fr;">
+          <div>
+            <div class="noticeCard">
+              <div class="noticeTitle">SART – Notice (attention soutenue / inhibition)</div>
+              <p class="noticeText">
+                Des chiffres apparaissent rapidement. Le participant doit <b>appuyer à chaque chiffre</b>
+                (<i>GO</i>) <b>sauf</b> quand apparaît le chiffre <b>No-Go</b> (ex. 3).
+              </p>
+              <ul class="noticeBullets">
+                <li><b>Commissions</b> : appui sur No-Go (impulsivité / inhibition).</li>
+                <li><b>Omissions</b> : pas d’appui sur un GO (inattention).</li>
+                <li><b>Temps de réaction</b> : vitesse sur les GO corrects (moyenne + SD).</li>
+              </ul>
+              <div class="row" style="margin-top:10px">
+                <button class="primary primary sart primary sart" id="goSart">Aller au SART</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="noticeCard">
+              <div class="noticeTitle">2-back – Notice (mémoire de travail)</div>
+              <p class="noticeText">
+                Une suite de chiffres est présentée. Le participant doit indiquer si le chiffre actuel est
+                identique à celui vu <b>2 positions avant</b>.
+              </p>
+              <ul class="noticeBullets">
+                <li><b>Hits</b> : cible détectée.</li>
+                <li><b>Misses</b> : cible manquée.</li>
+                <li><b>False alarms</b> : réponse “cible” alors que ce n’est pas une cible.</li>
+                <li><b>d’</b> : sensibilité (hits vs FA), + RT hits (moyenne ± SD).</li>
+              </ul>
+              <div class="row" style="margin-top:10px">
+                <button class="primary primary b2 primary b2" id="go2b">Aller au 2-back</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+</section>
+
+      
+      <!-- GLOBAL / ANON -->
+      <section class="panel" id="panelGlobal" role="tabpanel" aria-labelledby="tabGlobal">
+        <h2 style="margin:0 0 8px;font-size:16px;">Numéro d’anonymat (commun)</h2>
+        <p class="hint" style="margin-top:0">
+          Format : <b>JJMM</b> + <b>initiales</b> + <b>nombre aléatoire 01–99</b>. Exemple : <b>1301-AA-07</b>.
+        </p>
+
+        <div class="row">
+          <div style="flex:1;min-width:220px">
+            <label for="anonDayMonth">Date (JJMM)</label>
+            <input id="anonDayMonth" disabled>
+          </div>
+
+          <div style="flex:1;min-width:220px">
+            <label for="anonInitials">Initiales (obligatoire)</label>
+            <input id="anonInitials" placeholder="ex : AA" autocomplete="off" inputmode="text" maxlength="6">
+            <div class="hint" style="margin-top:6px">2 à 6 lettres (A–Z). Ex : AA, AB, JML.</div>
+          </div>
+
+          <div style="flex:1;min-width:220px">
+            <label for="anonRand">Aléatoire (01–99)</label>
+            <input id="anonRand" disabled>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div style="flex:1;min-width:260px">
+            <label for="anonId">ID anonymat</label>
+            <input id="anonId" placeholder="Clique “Composer”" autocomplete="off" inputmode="text">
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button class="primary" id="composeAnon">Composer</button>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button id="regenAnon">Regénérer (01–99)</button>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button id="lockAnon">Verrouiller</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <div style="flex:1;min-width:260px">
+            <label for="operatorNote">Note opérateur (optionnel)</label>
+            <input id="operatorNote" placeholder="ex : ZRCP, binôme A, conditions…" autocomplete="off" inputmode="text">
+            <div class="hint" style="margin-top:6px">Cette note part dans les métadonnées des 2 tests.</div>
+          </div>
+        </div>
+
+        <div class="sep"></div>
+        <div class="pill">✅ Le même ID est automatiquement utilisé par SART et 2-back (et inclus dans les exports).</div>
+        <div class="msg" id="anonMsg" style="display:none"></div>
+      
+        <div class="sep"></div>
+        <div class="noticeCard">
+          <div class="noticeTitle">Sauvegarde automatique Drive (optionnel)</div>
+          <p class="noticeText" style="margin-bottom:10px">
+            Si activé, l’envoi vers Google Sheets demandera aussi à l’Apps Script d’exporter un fichier dans un dossier Drive.
+          </p>
+
+          <div class="grid" style="grid-template-columns:1fr 1fr;">
+            <div>
+              <div class="pill" style="justify-content:space-between;width:100%">
+                <span><b>SART</b> → Drive</span>
+                <label style="margin:0;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px">
+                  <input type="checkbox" id="driveSartEnabled" style="width:18px;height:18px;min-height:auto">
+                  Activer
+                </label>
+              </div>
+              <div style="margin-top:10px">
+                <label for="driveSartFolder">Drive Folder ID (SART)</label>
+                <input id="driveSartFolder" placeholder="ex : 1AbCDefGhIjK..." autocomplete="off" inputmode="text" style="width:100%">
+              </div>
+            </div>
+
+            <div>
+              <div class="pill" style="justify-content:space-between;width:100%">
+                <span><b>2-back</b> → Drive</span>
+                <label style="margin:0;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px">
+                  <input type="checkbox" id="driveB2Enabled" style="width:18px;height:18px;min-height:auto">
+                  Activer
+                </label>
+              </div>
+              <div style="margin-top:10px">
+                <label for="driveB2Folder">Drive Folder ID (2-back)</label>
+                <input id="driveB2Folder" placeholder="ex : 1AbCDefGhIjK..." autocomplete="off" inputmode="text" style="width:100%">
+              </div>
+            </div>
+          </div>
+
+          <div class="hint" style="margin-top:10px">
+            Drive est géré côté <b>Apps Script (Web App)</b>. Sans script, ça n’enverra que vers Sheets.
+          </div>
+        </div>
+
+</section>
+
+
+      <!-- SART -->
+      <section class="panel sartTheme" id="panelSart" role="tabpanel" aria-labelledby="tabSart">
+        <div class="grid">
+          <div class="settingsPane">
+            <h2 style="margin:0 0 8px;font-size:16px;">SART – Réglages</h2>
+            <div class="row">
+              <div>
+                <label>ID anonymat (auto)</label>
+                <input id="sartAnonView" disabled>
+              </div>
+              <div>
+                <label for="sartMoment">Moment du test</label>
+                <select id="sartMoment">
+                  <option value="learning" selected>Apprentissage</option>
+                  <option value="before">Avant</option>
+                  <option value="immediate_after">Immédiatement après</option>
+                  <option value="m30">M30</option>
+                  <option value="m60">M60</option>
+                  <option value="other">Autres</option>
+                </select>
+              </div>
+              <div>
+                <label for="sartMomentOther">Détail (si “Autres”)</label>
+                <input id="sartMomentOther" placeholder="ex: ZRCP T+10">
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <div><label for="sartDuration">Durée (sec)</label><input id="sartDuration" type="number" min="30" step="10" value="120"></div>
+              <div><label for="sartStimMs">Stimulus (ms)</label><input id="sartStimMs" type="number" min="100" step="10" value="250"></div>
+              <div><label for="sartMaskMs">Masque / ITI (ms)</label><input id="sartMaskMs" type="number" min="200" step="10" value="900"></div>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <div>
+                <label for="sartNoGoDigit">No-Go</label>
+                <select id="sartNoGoDigit">
+                  <option value="3" selected>3</option><option value="7">7</option><option value="1">1</option><option value="9">9</option>
+                </select>
+              </div>
+              <div>
+                <label for="sartNoGoProb">Proba No-Go</label>
+                <select id="sartNoGoProb">
+                  <option value="0.111">1/9 (≈11%)</option>
+                  <option value="0.167" selected>1/6 (≈17%)</option>
+                  <option value="0.2">1/5 (20%)</option>
+                </select>
+              </div>
+              <div>
+                <label for="sartGsUrl">URL Web App Google (SART)</label>
+                <input id="sartGsUrl" placeholder="https://script.google.com/macros/s/.../exec" inputmode="url">
+              </div>
+            </div>
+
+            <div class="sep"></div>
+            <div class="row">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <label style="margin:0;color:var(--muted);font-size:12px">
+                  <input type="checkbox" id="sartAutoFs" style="width:18px;min-height:auto;height:18px;vertical-align:middle;margin-right:8px">
+                  Plein écran automatique au démarrage
+                </label>
+              </div>
+              
+              
+              
+            </div>
+
+            <div class="msg" id="sartInfoMsg">Rappel : appuie à chaque chiffre (GO) sauf au No-Go.</div>
+          </div>
+
+          <div>
+            <h2 style="margin:0 0 8px;font-size:16px;">SART – Test</h2>
+            <div class="stage" id="sartStage" aria-live="polite">
+              <button class="fsStop" id="sartFsStop" type="button" aria-label="Arrêter">Arrêter</button>
+              <div class="feedbackDot" id="sartDot"></div>
+              <div class="flashOverlay" id="sartFlash"><div class="flashText" id="sartFlashTxt"></div></div>
+              <div class="tapHint" id="sartTapHint"><div><div class="t1">Plein écran</div><div class="t2">Touchez l’écran ou appuyez sur une touche pour démarrer</div></div></div>
+            
+
+
+              <div class="countdown" id="sartCountdown" style="display:none;">3</div>
+              <div class="stimBig" id="sartDisplay">Prêt</div>
+            </div>
+
+            <div class="row" style="justify-content:center;margin-top:14px;gap:10px;flex-wrap:wrap">
+              <button id="sartFsBtn">Plein écran</button>
+              <button class="primary primary sart primary sart" id="sartStartBtn">Démarrer</button>
+              <button class="danger" id="sartStopBtn" disabled>Stop</button>
+            </div>
+            <div class="row" style="justify-content:center;margin-top:12px">
+              <button class="bigBtn primary" id="sartRespBtn" disabled>Répondre</button>
+            </div>
+
+            <div class="row" style="justify-content:space-between;margin-top:10px">
+              <div class="pill">Temps : <span id="sartTLeft">–</span></div>
+              <div class="pill">Essais : <span id="sartNTrials">0</span></div>
+            </div>
+
+            <div class="kpi" id="sartKpi" style="display:none">
+              <div class="k"><div class="t">Commissions</div><div class="v" id="sartComm">–</div></div>
+              <div class="k"><div class="t">Omissions</div><div class="v" id="sartOmiss">–</div></div>
+              <div class="k"><div class="t">RT GO moyen (ms)</div><div class="v" id="sartRtMean">–</div></div>
+              <div class="k"><div class="t">SD RT GO</div><div class="v" id="sartRtSd">–</div></div>
+            </div>
+
+            <div class="row" style="justify-content:center;margin-top:10px">
+              <button id="sartExportBtn" disabled>Exporter XLS (local)</button>
+              <button class="primary primary sart primary sart" id="sartSendBtn" disabled>Envoyer Google (SART)</button>
+            </div>
+            <div class="msg" id="sartSendMsg" style="display:none"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2-BACK -->
+      <section class="panel b2Theme" id="panel2back" role="tabpanel" aria-labelledby="tab2back">
+        <div class="grid">
+          <div class="settingsPaneb2">
+            <h2 style="margin:0 0 8px;font-size:16px;">2-back – Réglages</h2>
+            <div class="row">
+              <div>
+                <label>ID anonymat (auto)</label>
+                <input id="b2AnonView" disabled>
+              </div>
+              <div>
+                <label for="b2Moment">Moment du test</label>
+                <select id="b2Moment">
+                  <option value="learning">Apprentissage</option>
+                  <option value="before" selected>Avant</option>
+                  <option value="immediate_after">Immédiatement après</option>
+                  <option value="m30">M30</option>
+                  <option value="m60">M60</option>
+                  <option value="other">Autres</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <div><label for="b2Duration">Durée (sec)</label><input id="b2Duration" type="number" min="30" max="600" step="5" value="120"></div>
+              <div><label for="b2StimMs">Affichage chiffre (ms)</label><input id="b2StimMs" type="number" min="150" max="2000" step="50" value="500"></div>
+              <div><label for="b2IsiMs">ISI (ms)</label><input id="b2IsiMs" type="number" min="300" max="4000" step="50" value="1500"></div>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <div>
+                <label for="b2DigitSet">Jeu de chiffres</label>
+                <select id="b2DigitSet">
+                  <option value="1-9" selected>1 à 9</option>
+                  <option value="0-9">0 à 9</option>
+                </select>
+              </div>
+              <div>
+                <label for="b2TargetProb">Probabilité cible</label>
+                <select id="b2TargetProb">
+                  <option value="0.17" selected>~ 1/6 (≈17%)</option>
+                  <option value="0.20">20%</option>
+                  <option value="0.25">25%</option>
+                </select>
+              </div>
+              <div>
+                <label for="b2Mode">Mode réponse</label>
+                <select id="b2Mode">
+                  <option value="target_only" selected>Cible uniquement (Go/No-Go)</option>
+                  <option value="true_false">Vrai / Faux (répondre à chaque essai)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <div style="flex:1;min-width:260px">
+                <label for="b2GsUrl">URL Web App Google (2-back)</label>
+                <input id="b2GsUrl" placeholder="https://script.google.com/macros/s/.../exec" inputmode="url">
+              </div>
+            </div>
+            
+
+
+
+            <div class="sep"></div>
+            <div class="row">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <label style="margin:0;color:var(--muted);font-size:12px">
+                  <input type="checkbox" id="b2AutoFs" style="width:18px;min-height:auto;height:18px;vertical-align:middle;margin-right:8px">
+                  Plein écran automatique au démarrage
+                </label>
+              </div>
+              
+              
+              
+            </div>
+
+            <div class="msg">Consigne : comparer avec le chiffre présenté <b>2 positions avant</b>. Stop : <b>Échap</b>.</div>
+          </div>
+
+          <div>
+            <h2 style="margin:0 0 8px;font-size:16px;">2-back – Test</h2>
+
+            <div class="stage" id="b2Stage" aria-live="polite">
+              <button class="fsStop" id="b2FsStop" type="button" aria-label="Arrêter">Arrêter</button>
+              <div class="feedbackDot" id="b2Dot"></div>
+              <div class="flashOverlay" id="b2Flash"><div class="flashText" id="b2FlashTxt"></div></div>
+              <div class="tapHint" id="b2TapHint"><div><div class="t1">Plein écran</div><div class="t2">Touchez l’écran ou appuyez sur une touche pour démarrer</div></div></div>
+              <div class="countdown" id="b2Countdown" style="display:none;">3</div>
+              <div class="stimBig" id="b2Display">Prêt</div>
+              <div class="hint" id="b2Mini">2-back : comparer avec il y a 2</div>
+
+              </div>
+
+            
+
+            <div class="row" style="justify-content:center;margin-top:10px;gap:10px;flex-wrap:wrap">
+              <button id="b2FsBtn">Plein écran</button>
+              <button class="primary primary b2 primary b2" id="b2StartBtn">Démarrer</button>
+              <button class="danger" id="b2StopBtn" disabled>Stop</button>
+            </div>
+            <div class="row" id="b2Actions" style="justify-content:center; margin-top:16px">
+                <button class="bigBtn primary" id="b2BtnTarget">Répondre</button>
+                <button class="bigBtn ok" id="b2BtnTrue" style="display:none">Vrai (cible)</button>
+                <button class="bigBtn bad" id="b2BtnFalse" style="display:none">Faux (pas cible)</button>
+              </div>
+              <div id="b2ResultsBelow" style="width:100%; margin-top:16px;"></div>
+            
+<div class="kpi" id="b2Kpi" style="display:none" data-move-to="b2ResultsBelow">
+              <div class="k"><div class="t">Hits</div><div class="v" id="b2Hits">–</div></div>
+              <div class="k"><div class="t">Misses</div><div class="v" id="b2Miss">–</div></div>
+              <div class="k"><div class="t">False alarms</div><div class="v" id="b2FA">–</div></div>
+              <div class="k"><div class="t">Accuracy</div><div class="v" id="b2Acc">–</div></div>
+              <div class="k"><div class="t">d’</div><div class="v" id="b2Dprime">–</div></div>
+              <div class="k"><div class="t">RT hits (ms) ± SD</div><div class="v" id="b2Rt">–</div></div>
+            </div>
+
+            <div class="row" style="justify-content:center;margin-top:10px">
+              <button id="b2ExportBtn" disabled>Exporter XLS (local)</button>
+              <button class="primary primary b2 primary b2" id="b2SendBtn" disabled>Envoyer Google (2-back)</button>
+            </div>
+            <div class="msg" id="b2SendMsg" style="display:none"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+<script>
+(() => {
+  // Move KPI block under the respond button (2-back)
+  document.querySelectorAll('[data-move-to]').forEach(el=>{
+    const target = document.getElementById(el.dataset.moveTo);
+    if(target) target.appendChild(el);
+  });
+
+  // ---------- helpers ----------
+  const $ = (id)=>document.getElementById(id);
+  const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+  const pad2 = (n)=>String(n).padStart(2,'0');
+  const safeSheet = (s)=>String(s||"")
+      .replace(/[\\\/\?\*\[\]:]/g,"-")
+      .replace(/\s+/g,"_")
+      .slice(0,85); // Sheets limit 100 chars; keep safe
+  function nowStamp(d=new Date()){
+    return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}`;
+  }
+  function makeSheetName(anon, test){
+    return safeSheet(`${anon}_${test}_${nowStamp()}`);
+  }
+  function downloadText(filename, text){
+    const blob = new Blob([text], {type:"text/csv;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+  function toCsv(rows){
+    const esc = (v)=>{
+      const s = (v===null || v===undefined) ? "" : String(v);
+      if(/[",\n]/.test(s)) return `"${s.replace(/"/g,'""')}"`;
+      return s;
+    };
+    const headers = Object.keys(rows[0]||{});
+    const lines = [headers.map(esc).join(",")];
+    for(const r of rows){
+      lines.push(headers.map(h=>esc(r[h])).join(","));
+    }
+    return lines.join("\n");
+  }
+  function showMsg(el, text, ok){
+    el.style.display="block";
+    el.textContent = text;
+    el.className = "msg " + (ok ? "ok" : "bad");
+  }
+  async function postJson(url, payload){
+    const res = await fetch(url, {
+      method:"POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload),
+      mode: "cors"
+    });
+    // Some Apps Script return text/plain; best effort parse
+    const txt = await res.text();
+    let js=null;
+    try{ js = JSON.parse(txt); }catch(_){}
+    if(!res.ok) throw new Error(`HTTP ${res.status} – ${txt.slice(0,200)}`);
+    return js || {ok:true, raw:txt};
+  }
+
+
+  // ---------- fullscreen state ----------
+  const setFsClass = () => document.body.classList.toggle("isFullscreen", !!document.fullscreenElement);
+  document.addEventListener("fullscreenchange", setFsClass);
+  setFsClass();
+  try{ armFullscreenStart(); }catch(_){ }
+
+
+  // ---------- fullscreen start behavior ----------
+  function armFullscreenStart(){
+    const isFs = !!document.fullscreenElement;
+    const sartHint = $("sartTapHint"), b2Hint = $("b2TapHint");
+    if(sartHint) sartHint.style.display = (isFs && $("panelSart").classList.contains("active") && !sart.running) ? "grid" : "none";
+    if(b2Hint)   b2Hint.style.display   = (isFs && $("panel2back").classList.contains("active") && !b2.running) ? "grid" : "none";
+  }
+  document.addEventListener("fullscreenchange", armFullscreenStart);
+
+  function maybeStartFromFullscreen(){
+    if(!document.fullscreenElement) return;
+    if($("panelSart").classList.contains("active") && !sart.running){
+      sartStart();
+    } else if($("panel2back").classList.contains("active") && !b2.running){
+      b2Start();
+    }
+  }
+  // Tap/click on stage starts (fullscreen only, when not running)
+  $("sartStage").addEventListener("pointerup", (e)=>{ if(document.fullscreenElement && !sart.running){ e.preventDefault(); maybeStartFromFullscreen(); } }, {passive:false});
+  $("b2Stage").addEventListener("pointerup", (e)=>{ if(document.fullscreenElement && !b2.running){ e.preventDefault(); maybeStartFromFullscreen(); } }, {passive:false});
+  // Any key starts (except Escape) when fullscreen and not running
+  window.addEventListener("keydown", (e)=>{
+    if(!document.fullscreenElement) return;
+    if(e.code==="Escape") return;
+    if($("panelSart").classList.contains("active") && !sart.running){ e.preventDefault(); maybeStartFromFullscreen(); }
+    if($("panel2back").classList.contains("active") && !b2.running){ e.preventDefault(); maybeStartFromFullscreen(); }
+  }, {passive:false});
+
+  // ---------- navigation ----------
+  const tabHome=$("tabHome"), tabGlobal=$("tabGlobal"), tabSart=$("tabSart"), tab2back=$("tab2back");
+  const pHome=$("panelHome"), pGlobal=$("panelGlobal"), pSart=$("panelSart"), p2b=$("panel2back");
+  function setTab(name){
+    const map = {home:[tabHome,pHome], global:[tabGlobal,pGlobal], sart:[tabSart,pSart], b2:[tab2back,p2b]};
+    for(const k in map){
+      map[k][0].classList.toggle("active", k===name);
+      map[k][1].classList.toggle("active", k===name);
+      map[k][0].setAttribute("aria-selected", k===name ? "true" : "false");
+    }
+    window.scrollTo({top:0,behavior:"smooth"});
+    try{ armFullscreenStart(); }catch(_){ }
+      try{ updateSideGaugeVisibility(); }catch(_){ }
+      try{ updateMobileTestMode(); }catch(_){ }
+  }
+  
+
+  // v23: Mobile "test-only" mode (no scroll, test fills viewport)
+  function updateMobileTestMode(){
+    const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    const inTestPanel = ($('panelSart') && $('panelSart').classList.contains('active')) || ($('panel2back') && $('panel2back').classList.contains('active'));
+    document.body.classList.toggle('mobileTest', !!(isMobile && inTestPanel));
+  }
+  window.addEventListener('resize', ()=>{ try{ updateMobileTestMode(); }catch(_){} }, {passive:true});
+  try{ updateMobileTestMode(); }catch(_){} // init
+
+function bindTab(el,name){
+    const handler = (e)=>{ try{ e && e.preventDefault(); }catch(_){}; setTab(name); };
+    el.addEventListener("click", handler, {passive:false});
+    el.addEventListener("touchend", handler, {passive:false});
+    el.addEventListener("pointerup", handler, {passive:false});
+  }
+  bindTab(tabHome,"home"); bindTab(tabGlobal,"global"); bindTab(tabSart,"sart"); bindTab(tab2back,"b2");
+  $("goAnon").onclick=()=>setTab("global");
+  $("goSart").onclick=()=>setTab("sart");
+  $("go2b").onclick=()=>setTab("b2");
+
+  // ---------- shared anonymat ----------
+  const anonIdEl=$("anonId"), anonMsg=$("anonMsg"), operatorNoteEl=$("operatorNote");
+  const anonDayMonthEl=$("anonDayMonth"), anonInitialsEl=$("anonInitials"), anonRandEl=$("anonRand");
+  const composeAnonBtn=$("composeAnon");
+  const sartAnonView=$("sartAnonView"), b2AnonView=$("b2AnonView");
+
+  let anonLocked=false;
+
+  function genRand01to99(){ return String(Math.floor(Math.random()*99)+1).padStart(2,"0"); }
+  function todayJJMM(d=new Date()){ return `${pad2(d.getDate())}${pad2(d.getMonth()+1)}`; }
+  function sanitizeInitials(x){ return (x||"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,6); }
+  function composeAnonId(jjmm, initials, rr){
+    const ini = sanitizeInitials(initials);
+    const r = String(rr||"").padStart(2,"0");
+    return `${jjmm}-${ini}-${r}`;
+  }
+
+  function syncAnonViews(){
+    try{ if(typeof syncHomeAnon==="function") syncHomeAnon(); }catch(_){ }
+    const v = (anonIdEl && anonIdEl.value) ? anonIdEl.value.trim() : "";
+    if(sartAnonView) sartAnonView.textContent = v || "—";
+    if(b2AnonView)   b2AnonView.textContent   = v || "—";
+  }
+
+  function setAnon(val, noteOk=false){
+    if(anonIdEl) anonIdEl.value = val;
+    syncAnonViews();
+    if(noteOk){
+      showMsg(anonMsg, val ? `✅ ID enregistré : ${val}` : "⚠️ Renseigne les initiales puis clique Composer.", !!val);
+    }else{
+      if(anonMsg){ anonMsg.style.display="none"; anonMsg.textContent=""; anonMsg.className="msg"; }
+    }
+  }
+
+  // init fields
+  if(anonDayMonthEl) anonDayMonthEl.value = todayJJMM();
+  if(anonRandEl) anonRandEl.value = genRand01to99();
+  if(anonInitialsEl){
+    anonInitialsEl.addEventListener("input", ()=>{
+      anonInitialsEl.value = sanitizeInitials(anonInitialsEl.value);
+    });
+  }
+
+  function refreshAnon(noteOk=false){
+    const jjmm = anonDayMonthEl ? anonDayMonthEl.value : todayJJMM();
+    const ini  = sanitizeInitials(anonInitialsEl ? anonInitialsEl.value : "");
+    const rr   = anonRandEl ? anonRandEl.value : genRand01to99();
+    if(!ini){
+      setAnon("", noteOk);
+      return null;
+    }
+    const id = composeAnonId(jjmm, ini, rr);
+    setAnon(id, noteOk);
+    return id;
+  }
+
+  if(composeAnonBtn){
+    composeAnonBtn.onclick=()=>{
+      if(anonLocked) return showMsg(anonMsg,"ID verrouillé. Déverrouille pour modifier.",false);
+      refreshAnon(true);
+    };
+  }
+  $("regenAnon").onclick=()=>{
+    if(anonLocked) return showMsg(anonMsg,"ID verrouillé. Déverrouille pour regénérer.",false);
+    if(anonRandEl) anonRandEl.value = genRand01to99();
+    refreshAnon(true);
+  };
+
+  $("lockAnon").onclick=()=>{
+    anonLocked = !anonLocked;
+    $("lockAnon").textContent = anonLocked ? "Déverrouiller" : "Verrouiller";
+    if(anonIdEl) anonIdEl.disabled = anonLocked;
+    if(anonInitialsEl) anonInitialsEl.disabled = anonLocked;
+    if(composeAnonBtn) composeAnonBtn.disabled = anonLocked;
+    if($("regenAnon")) $("regenAnon").disabled = anonLocked;
+    showMsg(anonMsg, anonLocked ? "🔒 ID verrouillé." : "🔓 ID déverrouillé.", true);
+  };
+
+  // keep empty until initials are provided
+  setAnon("", false);
+  // Home widget mirrors anonymat fields
+  const homeInitialsEl = $("homeInitials");
+  const homeComposeBtn = $("homeComposeAnon");
+  const homeAnonPreview = $("homeAnonPreview");
+  function syncHomeAnon(){
+    if(homeAnonPreview) homeAnonPreview.textContent = (anonIdEl && anonIdEl.value.trim()) ? anonIdEl.value.trim() : "—";
+    if(homeInitialsEl && anonInitialsEl && homeInitialsEl.value !== anonInitialsEl.value){ homeInitialsEl.value = anonInitialsEl.value || ""; }
+  }
+  if(homeInitialsEl && anonInitialsEl){
+    homeInitialsEl.addEventListener("input", ()=>{
+      homeInitialsEl.value = sanitizeInitials(homeInitialsEl.value);
+      if(!anonLocked){ anonInitialsEl.value = homeInitialsEl.value; }
+    });
+  }
+  if(homeComposeBtn){
+    homeComposeBtn.onclick=()=>{
+      setTab("global");
+      if(anonLocked) return showMsg(anonMsg,"ID verrouillé. Déverrouille pour modifier.",false);
+      if(homeInitialsEl && anonInitialsEl && !anonLocked){ anonInitialsEl.value = sanitizeInitials(homeInitialsEl.value); }
+      if(typeof refreshAnon === "function") refreshAnon(true);
+      syncHomeAnon();
+
+  function ensureAnonOrWarn(){
+    let a = (anonIdEl && anonIdEl.value ? anonIdEl.value.trim() : "");
+    // Auto-compose if initials exist but "Composer" wasn't clicked
+    if(!a){
+      try{
+        const ini = (anonInitialsEl && anonInitialsEl.value) ? anonInitialsEl.value.trim() : "";
+        if(ini && typeof refreshAnon === "function"){
+          const id = refreshAnon(false);
+          a = (id||"").trim();
+        }
+      }catch(_){}
+    }
+    if(!a){
+      setTab("global");
+      showMsg(anonMsg, "Renseigne les initiales puis clique “Composer”.", false);
+      return null;
+    }
+    return a;
+  }
+
+  // ensure Home preview stays in sync
+  try{ if(typeof syncHomeAnon==="function") syncHomeAnon(); }catch(_){}
+// ---------- fullscreen helpers ----------
+  async function toggleFullscreen(){
+    try{
+      if(!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    }catch(_){}
+
+  async function exitFullscreenSafe(){
+    try{ if(document.fullscreenElement){ await document.exitFullscreen(); } }catch(_){ }
+  }
+  async function requestFullscreenSafe(){
+    try{
+      if(!document.fullscreenElement){
+        await document.documentElement.requestFullscreen();
+      }
+    }catch(_){}
+  }
+  }
+  $("sartFsBtn").onclick=toggleFullscreen;
+  $("b2FsBtn").onclick=toggleFullscreen;
+
+  // ---------- global gauge (disabled: use right-side gauge only) ----------
+  const gaugeWrap=null, gaugeFill=null, gaugeLabel=null;
+  const gaugeWrapB2=null, gaugeFillB2=null, gaugeLabelB2=null;
+  function showGauge(on){ /* disabled */ }
+  function setGauge(p){ /* disabled */ }
+  function showB2Gauge(on){ /* disabled */ }
+  function setB2Gauge(p){ /* disabled */ }
+
+// =====================================================================
+  // SART
+  // =====================================================================
+  const sart = {
+    running:false,
+    timerId:null, tickId:null, hardStopId:null,
+    stimOnset:0, currentDigit:null, currentIsNoGo:false, responded:false, startPerf:0,
+    rows:[],
+    meta:null,
+    fbTimer:null
+  };
+
+  const sartEls = {
+    moment:$("sartMoment"),
+    momentOther:$("sartMomentOther"),
+    duration:$("sartDuration"),
+    stimMs:$("sartStimMs"),
+    maskMs:$("sartMaskMs"),
+    noGoDigit:$("sartNoGoDigit"),
+    noGoProb:$("sartNoGoProb"),
+    gsUrl:$("sartGsUrl"),
+
+    startBtn:$("sartStartBtn"),
+    stopBtn:$("sartStopBtn"),
+    respBtn:$("sartRespBtn"),
+
+    stage:$("sartStage"),
+    display:$("sartDisplay"),
+    countdown:$("sartCountdown"),
+    dot:$("sartDot"),
+    flash:$("sartFlash"),
+    flashTxt:$("sartFlashTxt"),
+
+    tLeft:$("sartTLeft"),
+    nTrials:$("sartNTrials"),
+
+    kpi:$("sartKpi"),
+    comm:$("sartComm"),
+    omiss:$("sartOmiss"),
+    rtMean:$("sartRtMean"),
+    rtSd:$("sartRtSd"),
+
+    exportBtn:$("sartExportBtn"),
+    sendBtn:$("sartSendBtn"),
+    sendMsg:$("sartSendMsg"),
+  };
+  const sartFsStop = $("sartFsStop");
+  if(sartFsStop) sartFsStop.classList.add("hidden");
+
+
+  sartEls.moment.addEventListener("change", ()=>{
+    sartEls.momentOther.disabled = sartEls.moment.value !== "other";
+    if(sartEls.moment.value !== "other") sartEls.momentOther.value="";
+  });
+  sartEls.momentOther.disabled = sartEls.moment.value !== "other";
+
+  function sartMomentValue(){
+    const v = sartEls.moment.value;
+    if(v !== "other") return v;
+    const t = (sartEls.momentOther.value||"").trim();
+    return t ? `other:${t}` : "other";
+  }
+  function sartMomentLabel(){
+    const v = sartEls.moment.value;
+    if(v !== "other") return sartEls.moment.options[sartEls.moment.selectedIndex].text;
+    const t = (sartEls.momentOther.value||"").trim();
+    return t ? `Autre: ${t}` : "Autre";
+  }
+
+  function sartClearFeedback(){
+    sartEls.respBtn.classList.remove("btnFlashOk","btnFlashBad");
+    if(sart.fbTimer){ clearTimeout(sart.fbTimer); sart.fbTimer=null; }
+  }
+  function sartShowFeedback(ok){
+    sartEls.dot.className = "feedbackDot " + (ok ? "ok" : "bad") + " show";
+    sartEls.flash.className = "flashOverlay " + (ok ? "ok" : "bad") + " show";
+    sartEls.flashTxt.textContent = ok ? "✅" : "❌";
+    sartEls.respBtn.classList.remove("btnFlashOk","btnFlashBad");
+    sartEls.respBtn.classList.add(ok ? "btnFlashOk" : "btnFlashBad");
+    if(sart.fbTimer) clearTimeout(sart.fbTimer);
+    sart.fbTimer = setTimeout(()=>{
+      sartEls.dot.className="feedbackDot";
+      sartEls.flash.className="flashOverlay";
+      sartEls.flashTxt.textContent="";
+      sartEls.respBtn.classList.remove("btnFlashOk","btnFlashBad");
+    }, 220);
+  }
+
+  function sartRandInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function sartChooseDigit(nogoDigit,nogoProb){
+    if(Math.random()<nogoProb) return nogoDigit;
+    let d=sartRandInt(1,9);
+    while(d===nogoDigit) d=sartRandInt(1,9);
+    return d;
+  }
+  function mean(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null; }
+  function sd(arr){
+    if(arr.length<2) return null;
+    const m=mean(arr);
+    const v=arr.reduce((a,b)=>a+(b-m)*(b-m),0)/(arr.length-1);
+    return Math.sqrt(v);
+  }
+  function pct(n,d){ return d>0 ? Math.round((n/d)*100) : 0; }
+
+  function sartSetTimeLeft(ms){ sartEls.tLeft.textContent = `${Math.max(0,Math.ceil(ms/1000))}s`; }
+  function sartUpdateLive(){
+    const trials=sart.rows.length;
+    const noGo=sart.rows.filter(r=>r.go_nogo==="NOGO").length;
+    const go=trials-noGo;
+    const comm=sart.rows.filter(r=>r.go_nogo==="NOGO" && r.correct===0).length;
+    const omiss=sart.rows.filter(r=>r.go_nogo==="GO" && r.correct===0).length;
+    const goCorrectRts=sart.rows.filter(r=>r.go_nogo==="GO" && r.correct===1 && r.rt_ms!=="").map(r=>Number(r.rt_ms));
+    sartEls.nTrials.textContent=String(trials);
+
+    const m=mean(goCorrectRts);
+    sartEls.kpi.style.display = (trials>0 && !sart.running) ? "" : "none";
+    sartEls.comm.textContent = `${comm} (${pct(comm,noGo)}%)`;
+    sartEls.omiss.textContent = `${omiss} (${pct(omiss,go)}%)`;
+    sartEls.rtMean.textContent = (m==null) ? "–" : String(Math.round(m));
+    const s=sd(goCorrectRts);
+    sartEls.rtSd.textContent = (s==null) ? "–" : String(Math.round(s));
+  }
+
+  function sartValidate(){
+    const anon = ensureAnonOrWarn();
+    if(!anon) return false;
+    const dur=Number(sartEls.duration.value||0);
+    const stim=Number(sartEls.stimMs.value||0);
+    const mask=Number(sartEls.maskMs.value||0);
+    if(!(dur>=30)) { alert("SART : durée trop courte."); return false; }
+    if(!(stim>=100)) { alert("SART : stimulus trop court."); return false; }
+    if(!(mask>=200)) { alert("SART : masque/ITI trop court."); return false; }
+    return true;
+  }
+
+  function sartStop(silent){
+    if(sart.timerId){ clearTimeout(sart.timerId); sart.timerId=null; }
+    if(sart.tickId){ clearInterval(sart.tickId); sart.tickId=null; }
+    if(sart.hardStopId){ clearTimeout(sart.hardStopId); sart.hardStopId=null; }
+
+    const wasRunning=sart.running;
+    sart.running=false;
+    sartEls.respBtn.disabled=true;
+    if(sartFsStop) sartFsStop.classList.add("hidden");
+    try{ armFullscreenStart(); }catch(_){ }
+    sartEls.stopBtn.disabled=true;
+    sartEls.startBtn.disabled=false;
+    showGauge(false);
+    sartSetTimeLeft(0);
+
+    gaugeFrozen=true; // v24
+
+    if(!silent && wasRunning){
+      sartEls.display.className="stimBig";
+      sartEls.display.textContent="Terminé";
+      sartUpdateLive();
+      sartEls.exportBtn.disabled = sart.rows.length===0;
+      sartEls.sendBtn.disabled = !((sartEls.gsUrl.value||"").trim()) || sart.rows.length===0;
+    }
+  }
+
+  function sartStart(){
+    try{ sideGaugeOwner = "sart"; }catch(_){ }
+sartStop(true);
+    gaugeFrozen=false; try{ sideGaugeSet(0); }catch(_){ }
+    if(!sartValidate()) return;
+
+    sart.rows=[];
+    sartEls.sendMsg.style.display="none";
+    sartEls.kpi.style.display="none";
+    sartUpdateLive();
+
+    sart.running=true;
+    sartEls.startBtn.disabled=true;
+    sartEls.stopBtn.disabled=false;
+    if(sartFsStop) sartFsStop.classList.remove("hidden");
+    try{ armFullscreenStart(); }catch(_){ }
+    sartEls.respBtn.disabled=true;
+    sartEls.exportBtn.disabled=true;
+    sartEls.sendBtn.disabled=true;
+
+    sartEls.display.className="stimBig";
+    sartEls.display.textContent="Prêt";
+
+    // countdown
+    let c=3;
+    sartEls.countdown.style.display="grid";
+    sartEls.countdown.textContent=String(c);
+    const iv=setInterval(()=>{
+      c-=1;
+      if(c>0){ sartEls.countdown.textContent=String(c); }
+      else{
+        clearInterval(iv);
+        sartEls.countdown.style.display="none";
+        if(($("sartAutoFs") && $("sartAutoFs").checked)) { requestFullscreenSafe(); }
+        sartRun();
+      }
+    }, 900);
+  }
+
+  function sartRun(){
+    const anon=(anonIdEl.value||"").trim();
+    const durationSec=Number(sartEls.duration.value);
+    const stimMs=Number(sartEls.stimMs.value);
+    const maskMs=Number(sartEls.maskMs.value);
+    const nogoDigit=Number(sartEls.noGoDigit.value);
+    const nogoProb=Number(sartEls.noGoProb.value);
+
+    sart.meta = {
+      test_name: "SART",
+      sheet_name: makeSheetName(anon, "SART"),
+      anonymat_id: anon,
+      operator_note: (operatorNoteEl.value||"").trim(),
+      moment: sartMomentValue(),
+      moment_label: sartMomentLabel(),
+      datetime_start_iso: new Date().toISOString(),
+      duration_sec: durationSec,
+      stimulus_ms: stimMs,
+      mask_ms: maskMs,
+      nogo_digit: nogoDigit,
+      nogo_prob: nogoProb,
+      drive_enabled: !!($("driveSartEnabled") && $("driveSartEnabled").checked),
+      drive_folder_id: ($("driveSartFolder") ? $("driveSartFolder").value.trim() : "")
+    };
+
+    sart.startPerf = performance.now();
+    const durationMs = durationSec*1000;
+    showGauge(false); showB2Gauge(true); setB2Gauge(0);
+    try{ if(typeof sideGaugeShow==="function"){ sideGaugeShow(true); } if(typeof sideGaugeSet==="function"){ sideGaugeSet(0); } }catch(_){ }
+try{ if(typeof sideGaugeShow==="function"){ sideGaugeShow(true); } if(typeof sideGaugeSet==="function"){ sideGaugeSet(0); } }catch(_){ }
+sartSetTimeLeft(durationMs);
+
+    sart.tickId = setInterval(()=>{
+      const elapsed = performance.now()-sart.startPerf;
+      sartSetTimeLeft(durationMs-elapsed);
+      setB2Gauge((elapsed/durationMs)*100);
+      try{ if(typeof sideGaugeSet==="function") sideGaugeSet((elapsed/durationMs)*100); }catch(_){ }
+try{ if(typeof sideGaugeSet==="function") sideGaugeSet((elapsed/durationMs)*100); }catch(_){ }
+if(elapsed>=durationMs) sartStop(false);
+    }, 200);
+
+    sartEls.respBtn.disabled=false;
+    sartEls.display.className="stimBig";
+    sartTrialLoop(stimMs, maskMs, nogoDigit, nogoProb);
+
+    sart.hardStopId=setTimeout(()=>sartStop(false), durationMs+400);
+  }
+
+  function sartTrialLoop(stimMs, maskMs, nogoDigit, nogoProb){
+    if(!sart.running) return;
+
+    sart.responded=false;
+    sartClearFeedback();
+
+    sart.currentDigit = sartChooseDigit(nogoDigit,nogoProb);
+    sart.currentIsNoGo = (sart.currentDigit===nogoDigit);
+
+    sartEls.display.className="stimBig";
+    sartEls.display.textContent = String(sart.currentDigit);
+    sart.stimOnset = performance.now();
+
+    sart.timerId = setTimeout(()=>{
+      sartEls.display.className="maskBig";
+      sartEls.display.textContent="";
+
+      setTimeout(()=>{
+        if(!sart.running) return;
+        // if no response, that's correct for NOGO, incorrect for GO
+        const response = sart.responded ? 1 : 0;
+        const correct = sart.currentIsNoGo ? (response===0) : (response===1);
+        if(!sart.responded){
+          sartShowFeedback(correct);
+        }
+        sart.rows.push({
+          anonymat_id: sart.meta.anonymat_id,
+          test: "SART",
+          sheet_name: sart.meta.sheet_name,
+          moment: sart.meta.moment,
+          datetime_start_iso: sart.meta.datetime_start_iso,
+          trial: sart.rows.length+1,
+          digit: sart.currentDigit,
+          rt_ms: sart.responded ? sart._lastRT : "",
+          go_nogo: sart.currentIsNoGo ? "NOGO" : "GO",
+          correct: correct ? 1 : 0
+        });
+        sartEls.nTrials.textContent = String(sart.rows.length);
+        sartTrialLoop(stimMs, maskMs, nogoDigit, nogoProb);
+      }, maskMs);
+    }, stimMs);
+  }
+
+  function sartOnRespond(e){
+    try{ e && e.preventDefault(); }catch(_){}
+    if(!sart.running) return;
+    if(sart.responded) return;
+    sart.responded=true;
+    const rt = performance.now() - sart.stimOnset;
+    sart._lastRT = Math.round(rt);
+    // correct if it's GO, incorrect if NOGO
+    sartShowFeedback(!sart.currentIsNoGo);
+  }
+  sartEls.respBtn.addEventListener("pointerdown", sartOnRespond, {passive:false});
+  window.addEventListener("keydown", (e)=>{
+    if(e.code==="Space" && (pSart.classList.contains("active"))){
+      e.preventDefault(); sartOnRespond(e);
+    }
+    if(e.code==="Escape" && sart.running){
+      e.preventDefault(); sartStop(false);
+    }
+  });
+
+  sartEls.startBtn.onclick=sartStart;
+  sartEls.stopBtn.onclick=()=>sartStop(false);
+  if(sartFsStop){ sartFsStop.onclick=async()=>{ sartStop(false); await exitFullscreenSafe(); }; }
+
+  sartEls.gsUrl.addEventListener("input", ()=>{
+    sartEls.sendBtn.disabled = !((sartEls.gsUrl.value||"").trim()) || sart.rows.length===0;
+  });
+
+  sartEls.exportBtn.onclick=()=>{
+    if(!sart.rows.length) return;
+    const anon=(anonIdEl.value||"").trim();
+    const mom = safeSheet(sartMomentLabel().replace(/\s+/g,"_"));
+    const fname = safeSheet(`${anon}_SART_${mom}_${nowStamp()}.xls`); // CSV, but opens in Excel
+    downloadText(fname, toCsv(sart.rows));
+  };
+
+  sartEls.sendBtn.onclick=async()=>{
+    const url = (sartEls.gsUrl.value||"").trim();
+    if(!url) return;
+    if(!sart.rows.length) return;
+    sartEls.sendBtn.disabled=true;
+    try{
+      const payload = {
+        action: "append",
+        test: "SART",
+        sheetName: sart.meta.sheet_name,
+        meta: sart.meta,
+        rows: sart.rows,
+        drive: {
+          enabled: !!($("driveSartEnabled") && $("driveSartEnabled").checked),
+          folderId: ($("driveSartFolder") ? $("driveSartFolder").value.trim() : ""),
+          fileName: `${sart.meta.anonymat_id}_SART_${safeSheet(sartMomentLabel().replace(/\s+/g,"_"))}_${nowStamp()}.xlsx`
+        }
+      };
+      const res = await postJson(url, payload);
+      showMsg(sartEls.sendMsg, `✅ Envoyé vers Google (onglet "${sart.meta.sheet_name}")`, true);
+      sartEls.sendBtn.disabled = false;
+    }catch(err){
+      showMsg(sartEls.sendMsg, `❌ Envoi Google échoué : ${err.message}`, false);
+      sartEls.sendBtn.disabled = false;
+    }
+  };
+
+  // =====================================================================
+  // 2-BACK
+  // =====================================================================
+  const b2 = {
+    running:false,
+    timer:null,
+    trial:0,
+    maxTrials:0,
+    seq:[],
+    isTarget:[],
+    pending:null,
+    rows:[],
+    meta:null,
+    tStart:null,
+    fbTimer:null,
+    startPerf:0,
+    tickId:null,
+    hardStopId:null
+  };
+
+  const b2Els = {
+    moment:$("b2Moment"),
+    duration:$("b2Duration"),
+    stimMs:$("b2StimMs"),
+    isiMs:$("b2IsiMs"),
+    digitSet:$("b2DigitSet"),
+    targetProb:$("b2TargetProb"),
+    mode:$("b2Mode"),
+    gsUrl:$("b2GsUrl"),
+
+    fsBtn:$("b2FsBtn"),
+    startBtn:$("b2StartBtn"),
+    stopBtn:$("b2StopBtn"),
+
+    stage:$("b2Stage"),
+    display:$("b2Display"),
+    mini:$("b2Mini"),
+    countdown:$("b2Countdown"),
+    dot:$("b2Dot"),
+    flash:$("b2Flash"),
+    flashTxt:$("b2FlashTxt"),
+
+    btnTarget:$("b2BtnTarget"),
+    btnTrue:$("b2BtnTrue"),
+    btnFalse:$("b2BtnFalse"),
+
+    kpi:$("b2Kpi"),
+    hits:$("b2Hits"),
+    miss:$("b2Miss"),
+    fa:$("b2FA"),
+    acc:$("b2Acc"),
+    dp:$("b2Dprime"),
+    rt:$("b2Rt"),
+
+    exportBtn:$("b2ExportBtn"),
+    sendBtn:$("b2SendBtn"),
+    sendMsg:$("b2SendMsg"),
+  };
+  const b2FsStop = $("b2FsStop");
+  if(b2FsStop) b2FsStop.classList.add("hidden");
+
+
+  function b2MomentLabel(){
+    const sel = b2Els.moment;
+    return sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : (sel ? sel.value : "");
+  }
+  function b2SetModeUI(){
+    const mode=b2Els.mode.value;
+    if(mode==="true_false"){
+      b2Els.btnTarget.style.display="none";
+      b2Els.btnTrue.style.display="";
+      b2Els.btnFalse.style.display="";
+    }else{
+      b2Els.btnTarget.style.display="";
+      b2Els.btnTrue.style.display="none";
+      b2Els.btnFalse.style.display="none";
+    }
+  }
+  b2Els.mode.addEventListener("change", b2SetModeUI);
+  b2SetModeUI();
+
+  function invNorm(p){
+    p = clamp(p, 1e-10, 1-1e-10);
+    const a=[-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+    const b=[-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+    const c=[-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+    const d=[0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+    const plow=0.02425, phigh=1-plow;
+    let q,r;
+    if(p < plow){
+      q=Math.sqrt(-2*Math.log(p));
+      return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
+             ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+    } else if(p > phigh){
+      q=Math.sqrt(-2*Math.log(1-p));
+      return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
+              ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+    } else {
+      q=p-0.5; r=q*q;
+      return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q /
+             (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+    }
+  }
+  function dPrimeFromRates(hitRate, faRate){
+    return invNorm(hitRate) - invNorm(faRate);
+  }
+
+  function b2Digits(){
+    return (b2Els.digitSet.value==="0-9") ? [0,1,2,3,4,5,6,7,8,9] : [1,2,3,4,5,6,7,8,9];
+  }
+  function b2GenerateSequence(nTrials, targetProb){
+    const digits=b2Digits();
+    const randDigit=()=>digits[Math.floor(Math.random()*digits.length)];
+    const s=new Array(nTrials).fill(null);
+    const tgt=new Array(nTrials).fill(false);
+    s[0]=randDigit(); s[1]=randDigit();
+    for(let i=2;i<nTrials;i++){
+      const makeTarget = Math.random()<targetProb;
+      if(makeTarget){ s[i]=s[i-2]; tgt[i]=true; }
+      else{
+        let d=randDigit(), guard=0;
+        while(d===s[i-2] && guard<25){ d=randDigit(); guard++; }
+        s[i]=d; tgt[i]=false;
+      }
+    }
+    return {s,tgt};
+  }
+
+  function b2ShowFeedback(ok, clicked){
+    // Small dot + flash overlay (always, when scored)
+    b2Els.dot.className = "feedbackDot " + (ok ? "ok" : "bad") + " show";
+    b2Els.flash.className = "flashOverlay " + (ok ? "ok" : "bad") + " show";
+    b2Els.flashTxt.textContent = ok ? "✅" : "❌";
+
+    // Button outline feedback ONLY when the user's click is actually taken into account
+    if(clicked && b2Els && b2Els.btnTarget){
+      b2Els.btnTarget.classList.remove("btnFlashOk","btnFlashBad");
+      b2Els.btnTarget.classList.add(ok ? "btnFlashOk" : "btnFlashBad");
+    }
+
+    if(b2.fbTimer) clearTimeout(b2.fbTimer);
+    b2.fbTimer=setTimeout(()=>{
+      b2Els.dot.className="feedbackDot";
+      b2Els.flash.className="flashOverlay";
+      b2Els.flashTxt.textContent="";
+      if(clicked && b2Els && b2Els.btnTarget){
+        b2Els.btnTarget.classList.remove("btnFlashOk","btnFlashBad");
+      }
+    }, 220);
+  }
+
+  function b2Validate(){
+    const anon=ensureAnonOrWarn();
+    if(!anon) return false;
+    const dur=Number(b2Els.duration.value||0);
+    const stim=Number(b2Els.stimMs.value||0);
+    const isi=Number(b2Els.isiMs.value||0);
+    if(!(dur>=30)) { alert("2-back : durée trop courte."); return false; }
+    if(!(stim>=150)) { alert("2-back : affichage trop court."); return false; }
+    if(!(isi>=300)) { alert("2-back : ISI trop court."); return false; }
+    return true;
+  }
+
+  function b2FinalizePending(){
+    if(!b2.pending) return;
+    const i=b2.pending.trial_index;
+    const scored = i>=2;
+    const target = b2.pending.is_target;
+    const mode=b2Els.mode.value;
+
+    let outcome="na", correct=true;
+    if(scored){
+      if(mode==="target_only"){
+        if(target){
+          if(b2.pending.response==="press"){ outcome="hit"; correct=true; }
+          else { outcome="miss"; correct=false; }
+        }else{
+          if(b2.pending.response==="press"){ outcome="false_alarm"; correct=false; }
+          else { outcome="correct_rejection"; correct=true; }
+        }
+      }else{
+        if(target){
+          if(b2.pending.response==="true"){ outcome="hit"; correct=true; }
+          else if(b2.pending.response==="false"){ outcome="miss"; correct=false; }
+          else { outcome="miss"; correct=false; }
+        }else{
+          if(b2.pending.response==="true"){ outcome="false_alarm"; correct=false; }
+          else if(b2.pending.response==="false"){ outcome="correct_rejection"; correct=true; }
+          else { outcome="false_alarm"; correct=false; }
+        }
+      }
+      b2ShowFeedback(correct, !!b2.pending.response);
+    }
+
+    b2.rows.push({
+      anonymat_id: b2.meta.anonymat_id,
+      test: "2-back",
+      sheet_name: b2.meta.sheet_name,
+      moment: b2.meta.moment,
+      datetime_start_iso: b2.meta.datetime_start_iso,
+      trial: i+1,
+      digit: b2.pending.digit,
+      is_target: target,
+      scored: scored ? 1 : 0,
+      response: b2.pending.response || "",
+      rt_ms: b2.pending.rt_ms==null ? "" : b2.pending.rt_ms,
+      outcome: outcome,
+      correct: correct ? 1 : 0
+    });
+    b2.pending=null;
+  }
+
+  function b2ComputeKpi(){
+    let hits=0, miss=0, fa=0, cr=0, total=0, ok=0;
+    const hitRts=[];
+    for(const r of b2.rows){
+      if(!r.scored) continue;
+      total++;
+      if(r.correct) ok++;
+      if(r.outcome==="hit"){hits++; if(r.rt_ms!=="") hitRts.push(Number(r.rt_ms));}
+      else if(r.outcome==="miss"){miss++;}
+      else if(r.outcome==="false_alarm"){fa++;}
+      else if(r.outcome==="correct_rejection"){cr++;}
+    }
+    const acc = total? (ok/total) : 0;
+    const targets = hits+miss;
+    const nonTargets = fa+cr;
+    const hitRate = (hits + 0.5) / (targets + 1);
+    const faRate  = (fa + 0.5) / (nonTargets + 1);
+    const dp = dPrimeFromRates(hitRate, faRate);
+
+    const m = hitRts.length ? Math.round(mean(hitRts)) : null;
+    const s = hitRts.length ? Math.round(sd(hitRts) || 0) : null;
+
+    b2Els.kpi.style.display="";
+    b2Els.hits.textContent=String(hits);
+    b2Els.miss.textContent=String(miss);
+    b2Els.fa.textContent=String(fa);
+    b2Els.acc.textContent=`${Math.round(acc*100)}% (${ok}/${total})`;
+    b2Els.dp.textContent=isFinite(dp)?dp.toFixed(2):"–";
+    b2Els.rt.textContent=(m==null)?"–":`${m} ± ${s}`;
+  }
+
+  function b2End(stopped){
+    b2.running=false;
+    try{ updateSideGaugeVisibility(); }catch(_ ){ }
+    if(b2FsStop) b2FsStop.classList.add("hidden");
+    try{ armFullscreenStart(); }catch(_){ }
+    if(b2.timer){ clearTimeout(b2.timer); b2.timer=null; }
+    if(b2.tickId){ clearInterval(b2.tickId); b2.tickId=null; }
+    if(b2.hardStopId){ clearTimeout(b2.hardStopId); b2.hardStopId=null; }
+    showB2Gauge(false);
+
+    gaugeFrozen=true; // v24
+
+    b2FinalizePending();
+    b2ComputeKpi();
+
+    b2Els.startBtn.disabled=false;
+    b2Els.stopBtn.disabled=true;
+    b2Els.exportBtn.disabled = b2.rows.length===0;
+    b2Els.sendBtn.disabled = !((b2Els.gsUrl.value||"").trim()) || b2.rows.length===0;
+
+    b2Els.display.textContent = stopped ? "Arrêté" : "Terminé";
+  }
+
+  // v15v: define missing b2Stop (was causing ReferenceError -> all buttons dead)
+  function b2Stop(){
+    try{
+      if(b2.running) b2End(true);
+      // ensure results visible for analysis
+      b2Els.kpi && (b2Els.kpi.style.display="grid");
+      // exit fullscreen if active
+      exitFullscreenSafe();
+      // scroll to KPI/results
+      try{ (b2Els.kpi || $("b2Kpi") || b2Els.panel || document.body).scrollIntoView({behavior:"smooth", block:"start"}); }catch(_){}
+    }catch(_){}
+  }
+
+  // v15v: improve SART stop to also exit fullscreen + scroll to results
+  const _sartStopOrig = sartStop;
+  sartStop = function(silent){
+    _sartStopOrig(silent);
+    try{
+      if(!silent){
+        sartEls.kpi && (sartEls.kpi.style.display="grid");
+        exitFullscreenSafe();
+        try{ (sartEls.kpi || $("sartKpi") || sartEls.panel || document.body).scrollIntoView({behavior:"smooth", block:"start"}); }catch(_){}
+      }
+    }catch(_){}
+  };
+
+
+  function b2PresentTrial(){
+    if(!b2.running) return;
+    if(b2.trial >= b2.maxTrials){ b2End(false); return; }
+
+    b2FinalizePending();
+
+    const isi=Number(b2Els.isiMs.value);
+    const stim=Number(b2Els.stimMs.value);
+    const trialIndex = b2.trial;
+    const d = b2.seq[trialIndex];
+    const target=b2.isTarget[trialIndex];
+
+    b2Els.display.textContent = String(d);
+    // instruction text under digit disabled (cleaner UI)
+    try{ b2Els.mini.textContent = ""; }catch(_){}
+
+    // hide the digit after STIM ms (blank during ISI) so repeats are visually obvious
+    try{
+      clearTimeout(b2.maskTimer);
+      b2.maskTimer = setTimeout(()=>{
+        try{
+          if(b2.running && b2.pending && b2.pending.trial_index === trialIndex){
+            b2Els.display.textContent = "\u00A0";
+          }
+        }catch(_){}
+      }, Math.max(0, stim|0));
+    }catch(_){}
+
+    const onset = performance.now();
+    b2.pending = {trial_index:b2.trial, digit:d, is_target:target, stim_onset_ms:onset, response:null, rt_ms:null};
+    b2.trial += 1;
+
+    b2.timer = setTimeout(()=>{ b2PresentTrial(); }, isi);
+  }
+
+  function b2RegisterResponse(resp){
+    if(!b2.running || !b2.pending) return false;
+    if(b2.pending.response) return false; // one response max
+    b2.pending.response = resp;
+    b2.pending.rt_ms = Math.round(performance.now() - b2.pending.stim_onset_ms);
+    return true;
+  }
+
+  
+  // v15y: single-button 2-back -> accept only one click per digit; show immediate feedback only when the click is accepted and the trial is scorable
+  function b2HandlePress(){
+    if(!b2.running || !b2.pending) return;
+    const accepted = b2RegisterResponse("press");
+    if(!accepted) return; // ignore extra clicks for the same digit (no extra errors)
+    if(b2.pending.trial_index >= 2){
+      const ok = !!b2.pending.is_target; // press = "target"
+      b2ShowFeedback(ok, true);
+    }
+  }
+
+function b2Start(){
+    try{ sideGaugeOwner = "b2"; }catch(_){ }
+b2End(true);
+    gaugeFrozen=false; try{ sideGaugeSet(0); }catch(_){ }
+    if(!b2Validate()) return;
+
+    b2.rows=[];
+    b2Els.kpi.style.display="none";
+    b2Els.sendMsg.style.display="none";
+    b2Els.exportBtn.disabled=true;
+    b2Els.sendBtn.disabled=true;
+
+    b2.running=true;
+    b2Els.startBtn.disabled=true;
+    b2Els.stopBtn.disabled=false;
+    if(b2FsStop) b2FsStop.classList.remove("hidden");
+    try{ armFullscreenStart(); }catch(_){ }
+
+    const anon=(anonIdEl.value||"").trim();
+    b2.tStart=new Date();
+    const dur=Number(b2Els.duration.value);
+    const stim=Number(b2Els.stimMs.value);
+    const isi=Number(b2Els.isiMs.value);
+    const targetProb=Number(b2Els.targetProb.value);
+    const mode=b2Els.mode.value;
+
+    b2.maxTrials = Math.max(12, Math.floor((dur*1000)/isi));
+    const gen=b2GenerateSequence(b2.maxTrials, targetProb);
+    b2.seq=gen.s; b2.isTarget=gen.tgt;
+    b2.trial=0;
+
+    b2.meta = {
+      test_name:"2-back",
+      sheet_name: makeSheetName(anon, "2back"),
+      anonymat_id: anon,
+      operator_note: (operatorNoteEl.value||"").trim(),
+      moment: b2Els.moment.value,
+      datetime_start_iso: b2.tStart.toISOString(),
+      duration_sec: dur,
+      stimulus_ms: stim,
+      isi_ms: isi,
+      digit_set: b2Els.digitSet.value,
+      target_prob: targetProb,
+      response_mode: mode,
+      n_back: 2,
+      drive_enabled: !!($("driveB2Enabled") && $("driveB2Enabled").checked),
+      drive_folder_id: ($("driveB2Folder") ? $("driveB2Folder").value.trim() : "")
+    };
+
+    // countdown
+    let c=3;
+    b2Els.countdown.style.display="grid";
+    b2Els.countdown.textContent=String(c);
+    const iv=setInterval(()=>{
+      c-=1;
+      if(c>0) b2Els.countdown.textContent=String(c);
+      else{
+        clearInterval(iv);
+        b2Els.countdown.style.display="none";
+        if(($("b2AutoFs") && $("b2AutoFs").checked)) { requestFullscreenSafe(); }
+        // start gauge for duration
+        b2.startPerf=performance.now();
+        const durationMs=dur*1000;
+        showGauge(false); showB2Gauge(true); setB2Gauge(0);
+        b2.tickId=setInterval(()=>{
+          const elapsed=performance.now()-b2.startPerf;
+          setB2Gauge((elapsed/durationMs)*100);
+          if(elapsed>=durationMs) b2End(false);
+        }, 200);
+        b2.hardStopId=setTimeout(()=>b2End(false), durationMs+350);
+        b2PresentTrial();
+      }
+    }, 900);
+  }
+
+  b2Els.startBtn.onclick=b2Start;
+  b2Els.stopBtn.onclick=()=>b2End(true);
+  if(b2FsStop){ b2FsStop.onclick=async()=>{ b2End(true); await exitFullscreenSafe(); }; }
+
+  b2Els.btnTarget.onclick=()=>b2HandlePress();
+  b2Els.btnTrue.onclick=()=>b2RegisterResponse("true");
+  b2Els.btnFalse.onclick=()=>b2RegisterResponse("false");
+
+  window.addEventListener("keydown",(e)=>{
+    if(!p2b.classList.contains("active")) return;
+    if(e.code==="Escape" && b2.running){ e.preventDefault(); b2End(true); }
+    // keyboard shortcuts:
+    if(e.code==="Space"){ e.preventDefault(); b2HandlePress(); }
+    if(e.key==="v" || e.key==="V"){ b2RegisterResponse("true"); }
+    if(e.key==="f" || e.key==="F"){ b2RegisterResponse("false"); }
+  });
+
+  b2Els.gsUrl.addEventListener("input", ()=>{
+    b2Els.sendBtn.disabled = !((b2Els.gsUrl.value||"").trim()) || b2.rows.length===0;
+  });
+
+  b2Els.exportBtn.onclick=()=>{
+    if(!b2.rows.length) return;
+    const anon=(anonIdEl.value||"").trim();
+    const mom = safeSheet(b2MomentLabel().replace(/\s+/g,"_"));
+    const fname = safeSheet(`${anon}_2back_${mom}_${nowStamp()}.xls`);
+    downloadText(fname, toCsv(b2.rows));
+  };
+
+  b2Els.sendBtn.onclick=async()=>{
+    const url=(b2Els.gsUrl.value||"").trim();
+    if(!url) return;
+    if(!b2.rows.length) return;
+    b2Els.sendBtn.disabled=true;
+    try{
+      const payload = {
+        action:"append",
+        test:"2-back",
+        sheetName: b2.meta.sheet_name,
+        meta: b2.meta,
+        rows: b2.rows,
+        drive: {
+          enabled: !!($("driveB2Enabled") && $("driveB2Enabled").checked),
+          folderId: ($("driveB2Folder") ? $("driveB2Folder").value.trim() : ""),
+          fileName: `${b2.meta.anonymat_id}_2BACK_${safeSheet(b2MomentLabel().replace(/\s+/g,"_"))}_${nowStamp()}.xlsx`
+        }
+      };
+      const res = await postJson(url,payload);
+      showMsg(b2Els.sendMsg, `✅ Envoyé vers Google (onglet "${b2.meta.sheet_name}")`, true);
+      b2Els.sendBtn.disabled=false;
+    }catch(err){
+      showMsg(b2Els.sendMsg, `❌ Envoi Google échoué : ${err.message}`, false);
+      b2Els.sendBtn.disabled=false;
+    }
+  };
+
+  // ---------- global ESC stop fallback ----------
+  window.addEventListener("keydown", async (e)=>{
+    if(e.code==="Escape"){
+      e.preventDefault();
+      if(sart.running) sartStop(false);
+      if(b2.running) b2End(true);
+      await exitFullscreenSafe();
+    }
+  });
+
+  // (moved inside IIFE)
+;
+
+
+  // v15 start button safety (ensure clicks always work)
+  try{
+    const sBtn = $("sartStartBtn");
+    if(sBtn) sBtn.addEventListener("click", (e)=>{ e.preventDefault(); sartStart(); }, {passive:false});
+    const bBtn = $("b2StartBtn");
+    if(bBtn) bBtn.addEventListener("click", (e)=>{ e.preventDefault(); b2Start(); }, {passive:false});
+  }catch(_){}
+
+  try{ if(b2Els && b2Els.stim) b2Els.stim.textContent="Prêt"; }catch(_){ }
+
+}
+}
+
+
+  // === OPTION A: stability-first bindings (v1) ===
+  function bindSafe(id, fn){
+    try{
+      const el = $(id);
+      if(!el || typeof fn!=="function") return;
+      el.addEventListener("click", (e)=>{ e.preventDefault(); fn(); }, {passive:false});
+      el.addEventListener("touchend", (e)=>{ e.preventDefault(); fn(); }, {passive:false});
+    }catch(_){}
+  }
+
+  // Redundant bindings (won't hurt if already bound)
+  try{ bindSafe("sartStartBtn", sartStart); }catch(_){}
+  try{ bindSafe("sartStopBtn", sartStop); }catch(_){}
+  try{ bindSafe("sartFsBtn", sartEnterFs); }catch(_){}
+  try{ bindSafe("sartRespBtn", ()=>sartRegisterResponse("resp")); }catch(_){}
+
+  try{ bindSafe("b2StartBtn", b2Start); }catch(_){}
+  try{ bindSafe("b2StopBtn", b2Stop); }catch(_){}
+  try{ bindSafe("b2FsBtn", b2EnterFs); }catch(_){}
+  // 2-back uses a single response button
+  try{ bindSafe("b2BtnTarget", ()=>b2RegisterResponse("press")); }catch(_){}
+
+  // Keep 2-back response button usable when running (some browsers disable after reflow)
+  try{
+    const _b2Present = (typeof b2PresentTrial==="function") ? b2PresentTrial : null;
+    if(_b2Present){
+      b2PresentTrial = function(){
+        _b2Present();
+        try{
+          if(b2Els && b2Els.btnTarget) b2Els.btnTarget.disabled = false;
+        }catch(_){}
+      };
+    }
+  }catch(_){}
+
+  // Gauge: avoid display toggle if showGauge exists
+  try{
+    if(typeof showGauge==="function" && typeof gaugeWrap!=="undefined"){
+      const _showGauge = showGauge;
+      showGauge = function(on){
+        try{
+          gaugeWrap.style.display = "block";
+          gaugeWrap.style.opacity = on ? "1" : "0";
+          gaugeWrap.style.pointerEvents = on ? "auto" : "none";
+        }catch(_){}
+        try{ _showGauge(on); }catch(_){}
+      };
+    }
+  }catch(_){}
+
+
+  // v2: readiness (PRÊT / ID MANQUANT) + stage border feedback
+  function isAnonReady(){
+    return !!((anonIdEl && anonIdEl.value || "").trim());
+  }
+  function readyText(){ return isAnonReady() ? "Prêt" : "ID manquant"; }
+
+  function refreshReadinessUI(){
+    const txt = readyText();
+    // SART
+    try{
+      if(sartEls && sartEls.digit && !(sart && sart.running)){
+        sartEls.digit.textContent = txt;
+        sartEls.digit.classList.add("idleHint");
+      }
+      if(sartEls && sartEls.startBtn){ sartEls.startBtn.disabled = !isAnonReady(); }
+    }catch(_){}
+    // 2-back
+    try{
+      if(b2Els && b2Els.display && !(b2 && b2.running)){
+        b2Els.display.textContent = txt;
+        b2Els.display.classList.add("idleHint");
+      }
+      if(b2Els && b2Els.startBtn){ b2Els.startBtn.disabled = !isAnonReady(); }
+    }catch(_){}
+  }
+
+  function flashStage(stageEl, ok){
+    if(!stageEl) return;
+    stageEl.classList.remove("fbOK","fbBAD");
+    stageEl.classList.add(ok ? "fbOK" : "fbBAD");
+    setTimeout(()=>stageEl.classList.remove("fbOK","fbBAD"), 200);
+  }
+
+  // Override feedback (no icons / overlays)
+  try{ if(typeof sartShowFeedback==="function"){ sartShowFeedback = (ok)=>flashStage(sartEls && sartEls.stage, !!ok); } }catch(_){}
+  try{ if(typeof b2ShowFeedback==="function"){ b2ShowFeedback = (ok)=>flashStage(b2Els && b2Els.stage, !!ok); } }catch(_){}
+
+  // Hook anonymat + tab changes
+  try{
+    const _sync0 = syncAnonViews;
+    syncAnonViews = function(){ _sync0(); refreshReadinessUI(); };
+  }catch(_){}
+  try{
+    const _setTab0 = setTab;
+    setTab = function(name){ _setTab0(name); refreshReadinessUI(); };
+  }catch(_){}
+
+  try{ refreshReadinessUI(); }catch(_){}
+
+
+  // v3 removed: internal gauge disabled (use right-side gauge only)
+
+
+  // v4 removed: no mini progress inside 2-back stage (use right-side gauge only)
+
+  // Evaluate correctness immediately on click for feedback
+  function b2IsCorrectNow(pending){
+    try{
+      const i=pending.trial_index;
+      if(i<2) return true; // amorçage
+      const target=pending.is_target;
+      const mode=b2Els.mode.value;
+      const resp=pending.response;
+      if(mode==="target_only"){
+        if(target) return resp==="press";
+        return resp!=="press";
+      }else{
+        if(target) return resp==="true";
+        return resp==="false";
+      }
+    }catch(_){}
+    return true;
+  }
+
+  // Wrap b2RegisterResponse to flash stage + outline button
+  try{
+    if(typeof b2RegisterResponse==="function"){
+      const _b2Reg=b2RegisterResponse;
+      b2RegisterResponse=function(resp){
+        _b2Reg(resp);
+        try{
+          if(!b2 || !b2.pending) return;
+          const ok=b2IsCorrectNow(b2.pending);
+          // stage border feedback (already used by b2FinalizePending) + button outline
+          if(typeof flashStage==="function") flashStage(b2Els && b2Els.stage, ok);
+          if(b2Els && b2Els.btnTarget){
+            b2Els.btnTarget.classList.remove("btnFlashOk","btnFlashBad");
+            b2Els.btnTarget.classList.add(ok ? "btnFlashOk" : "btnFlashBad");
+            setTimeout(()=>{ try{ b2Els.btnTarget.classList.remove("btnFlashOk","btnFlashBad"); }catch(_){} }, 180);
+          }
+        }catch(_){}
+      };
+    }
+  }catch(_){}
+
+  
+  // PATCH v17: disable internal mini progress inside 2-back stage
+  function b2EnsureMiniProgress(){ /* disabled */ }
+  function b2SetProgress(p){ /* disabled */ }
+// Initialize progress when entering tab / starting
+  try{
+    const _setTab0 = setTab;
+    setTab = function(name){
+      _setTab0(name);
+      if(name==="b2"){
+        b2EnsureMiniProgress();
+        b2SetProgress(0);
+      }
+    };
+  }catch(_){}
+
+
+  // v6: force b2 progress update + keep mini gauge visible
+  try{
+    if(typeof b2FinalizePending==="function"){
+      const _fin0=b2FinalizePending;
+      b2FinalizePending=function(){
+        _fin0();
+        try{
+          if(typeof b2EnsureMiniProgress==="function") b2EnsureMiniProgress();
+          if(typeof b2SetProgress==="function" && b2 && b2.maxTrials){
+            b2SetProgress((b2.trial / b2.maxTrials)*100);
+          }
+        }catch(_){}
+      };
+    }
+  }catch(_){}
+
+
+  // v7: move Export/Google buttons below so they don't overlap action buttons
+  function ensureExportsZone(panelId, exportBtnId, sendBtnId){
+    try{
+      const panel = document.getElementById(panelId);
+      if(!panel) return;
+      let zone = panel.querySelector(".exportsZone");
+      if(!zone){
+        zone = document.createElement("div");
+        zone.className = "row exportsZone";
+        zone.style.justifyContent = "center";
+        zone.style.gap = "10px";
+        zone.style.flexWrap = "wrap";
+        // append at very end of panel content
+        panel.appendChild(zone);
+      }
+      const ex = document.getElementById(exportBtnId);
+      const se = document.getElementById(sendBtnId);
+      if(ex) zone.appendChild(ex);
+      if(se) zone.appendChild(se);
+    }catch(_){}
+  }
+  try{
+    ensureExportsZone("panelSart","sartExportBtn","sartSendBtn");
+    ensureExportsZone("panel2back","b2ExportBtn","b2SendBtn");
+  }catch(_){}
+
+  // v7: feedback outline around 2-back "Répondre" button on click
+  function b2FlashBtn(ok){
+    try{
+      if(!b2Els || !b2Els.btnTarget) return;
+      b2Els.btnTarget.classList.remove("btnFlashOk","btnFlashBad");
+      b2Els.btnTarget.classList.add(ok ? "btnFlashOk" : "btnFlashBad");
+      setTimeout(()=>{ try{ b2Els.btnTarget.classList.remove("btnFlashOk","btnFlashBad"); }catch(_){} }, 180);
+    }catch(_){}
+  }
+
+  // compute correctness from pending trial (target_only mode)
+  function b2IsCorrectPending(p){
+    try{
+      if(!p) return true;
+      const i=p.trial_index;
+      if(i<2) return true;
+      const mode = b2Els.mode.value;
+      const target = p.is_target;
+      const resp = p.response;
+      if(mode==="target_only"){
+        if(target) return resp==="press";
+        return resp!=="press";
+      }else{
+        if(target) return resp==="true";
+        return resp==="false";
+      }
+    }catch(_){}
+    return true;
+  }
+
+  // wrap b2RegisterResponse to flash button
+  try{
+    if(typeof b2RegisterResponse==="function"){
+      const _b2Reg = b2RegisterResponse;
+      b2RegisterResponse = function(resp){
+        _b2Reg(resp);
+        try{
+          const ok = b2IsCorrectPending(b2 && b2.pending);
+          b2FlashBtn(ok);
+          try{ if(typeof flashStage==="function") flashStage(b2Els && b2Els.stage, ok); }catch(_){}
+        }catch(_){}
+      };
+    }
+  }catch(_){}
+
+  // v7: global gauge (% réalisé) for SART + 2-back using existing setGauge/showGauge
+  function updateGaugeFor(pct){
+    try{
+      if(typeof showGauge==="function") showGauge(true);
+      if(typeof setGauge==="function") setGauge(pct);
+    }catch(_){}
+  }
+
+  // Hook SART trial to update gauge
+  try{
+    if(typeof sartTrial==="function"){
+      const _sTrial = sartTrial;
+      sartTrial = function(){
+        _sTrial();
+        try{
+          const total = parseInt((sartEls && sartEls.nTrials && sartEls.nTrials.value) || "0", 10) || 0;
+          if(total>0) updateGaugeFor((sart.trial/total)*100);
+        }catch(_){}
+      };
+    }
+  }catch(_){}
+
+  // Hook 2-back finalize to update gauge
+  try{
+    if(typeof b2FinalizePending==="function"){
+      const _fin = b2FinalizePending;
+      b2FinalizePending = function(){
+        _fin();
+        try{
+          if(b2 && b2.maxTrials) updateGaugeFor((b2.trial/b2.maxTrials)*100);
+        }catch(_){}
+      };
+    }
+  }catch(_){}
+
+  // Reset gauge when stopping
+  try{
+    const _sStop = sartStop;
+    sartStop = function(){ _sStop(); try{ if(typeof showGauge==="function") showGauge(false); }catch(_){} };
+  }catch(_){}
+  try{
+    const _bStop = b2Stop;
+    b2Stop = function(){ _bStop(); try{ if(typeof showGauge==="function") showGauge(false); }catch(_){} };
+  }catch(_){}
+
+
+  // v11: force 2-back button feedback classes (fbOK/fbBAD) on each response
+  function b2ApplyBtnFeedback(ok){
+    try{
+      const btn = document.getElementById("b2BtnTarget");
+      if(!btn) return;
+      btn.classList.remove("fbOK","fbBAD");
+      btn.classList.add(ok ? "fbOK" : "fbBAD");
+      setTimeout(()=>{ try{ btn.classList.remove("fbOK","fbBAD"); }catch(_){} }, 220);
+    }catch(_){}
+  }
+
+  function b2OkFromPending(){
+    try{
+      const p = b2 && b2.pending;
+      if(!p) return true;
+      const i=p.trial_index;
+      if(i<2) return true;
+      const target=p.is_target;
+      const resp=p.response;
+      const mode = (b2Els && b2Els.mode && b2Els.mode.value) || "target_only";
+      if(mode==="target_only"){
+        if(target) return resp==="press";
+        return resp!=="press";
+      }else{
+        if(target) return resp==="true";
+        return resp==="false";
+      }
+    }catch(_){}
+    return true;
+  }
+
+  try{
+    if(typeof b2RegisterResponse==="function"){
+      const _b2Reg3 = b2RegisterResponse;
+      b2RegisterResponse = function(resp){
+        _b2Reg3(resp);
+        try{ b2ApplyBtnFeedback(b2OkFromPending()); }catch(_){}
+      };
+    }
+  }catch(_){}
+
+
+  // v12: enforce layout in fullscreen + guaranteed 2-back button feedback on click
+  function v12ApplyFsSartLayout(){
+    try{
+      if(!document.body.classList.contains("isFullscreen")) return;
+      const stage=document.getElementById("sartStage");
+      const digit=document.getElementById("sartDisplay");
+      const actions=document.getElementById("sartActions");
+      const btn=document.getElementById("sartRespBtn");
+      if(stage){ stage.style.display="flex"; stage.style.flexDirection="column"; }
+      if(digit){ digit.style.display="flex"; digit.style.alignItems="center"; digit.style.justifyContent="center"; digit.style.flex="1 1 auto"; digit.style.width="100%"; }
+      if(actions){ actions.style.display="flex"; actions.style.justifyContent="center"; actions.style.width="100%"; actions.style.marginTop="auto"; }
+      if(btn){ btn.style.display="inline-flex"; btn.style.alignItems="center"; btn.style.justifyContent="center"; }
+    }catch(_){}
+  }
+
+  function v12BtnFlash(ok){
+    try{
+      const btn=document.getElementById("b2BtnTarget");
+      if(!btn) return;
+      btn.classList.remove("fbOK","fbBAD");
+      btn.classList.add(ok ? "fbOK":"fbBAD");
+      setTimeout(()=>{ try{ btn.classList.remove("fbOK","fbBAD"); }catch(_){} }, 240);
+    }catch(_){}
+  }
+
+  function v12B2Correct(){
+    try{
+      const p=b2 && b2.pending;
+      if(!p) return true;
+      if(p.trial_index < 2) return true;
+      const target=p.is_target;
+      const resp=p.response;
+      const mode=(b2Els && b2Els.mode && b2Els.mode.value) || "target_only";
+      if(mode==="target_only"){
+        return target ? (resp==="press") : (resp!=="press");
+      }else{
+        return target ? (resp==="true") : (resp==="false");
+      }
+    }catch(_){}
+    return true;
+  }
+
+  function v12BindB2Click(){
+    try{
+      const btn=document.getElementById("b2BtnTarget");
+      if(!btn || btn.dataset.v12bound==="1") return;
+      btn.dataset.v12bound="1";
+      btn.addEventListener("click", ()=>{ try{ v12BtnFlash(v12B2Correct()); try{ if(typeof flashStage==="function") flashStage(b2Els && b2Els.stage, v12B2Correct()); }catch(_){}
+}catch(_){} }, {passive:true});
+      btn.addEventListener("touchend", ()=>{ try{ v12BtnFlash(v12B2Correct()); try{ if(typeof flashStage==="function") flashStage(b2Els && b2Els.stage, v12B2Correct()); }catch(_){}
+}catch(_){} }, {passive:true});
+    }catch(_){}
+  }
+
+  // Ensure label centering always
+  try{
+    const b=document.getElementById("b2BtnTarget");
+    if(b){ b.style.display="inline-flex"; b.style.alignItems="center"; b.style.justifyContent="center"; b.style.textAlign="center"; }
+    const s=document.getElementById("sartRespBtn");
+    if(s){ s.style.display="inline-flex"; s.style.alignItems="center"; s.style.justifyContent="center"; s.style.textAlign="center"; }
+  }catch(_){}
+
+  // Listen fullscreen changes
+  try{
+    document.addEventListener("fullscreenchange", ()=>{ v12ApplyFsSartLayout(); }, {passive:true});
+  }catch(_){}
+  try{ v12BindB2Click(); }catch(_){}
+
+
+  // v15b: ensure gauge visible + % updates, and 2-back feedback correct + ignore multiclick
+  function v15bShowGauge0(){
+    try{ if(typeof showGauge==="function") showGauge(true); if(typeof setGauge==="function") setGauge(0); }catch(_){}
+  }
+
+  // show gauge on start
+  try{
+    if(typeof sartStart==="function"){
+      const _sStart=v15b_sStart || sartStart;
+      sartStart=function(){ v15bShowGauge0(); return _sStart(); };
+    }
+  }catch(_){}
+  try{
+    if(typeof b2Start==="function"){
+      const _bStart=v15b_bStart || b2Start;
+      b2Start=function(){ v15bShowGauge0(); return _bStart(); };
+    }
+  }catch(_){}
+
+  // update gauge each trial (SART)
+  try{
+    if(typeof sartTrial==="function"){
+      const _sTrial=v15b_sTrial || sartTrial;
+      sartTrial=function(){
+        _sTrial();
+        try{
+          const total = parseInt((sartEls && sartEls.nTrials && sartEls.nTrials.value) || "0", 10) || 0;
+          if(total>0 && typeof setGauge==="function") setGauge((sart.trial/total)*100);
+        }catch(_){}
+      };
+    }
+  }catch(_){}
+
+  // update gauge each trial (2-back)
+  try{
+    if(typeof b2FinalizePending==="function"){
+      const _fin=v15b_fin || b2FinalizePending;
+      b2FinalizePending=function(){
+        _fin();
+        try{ if(b2 && b2.maxTrials && typeof setGauge==="function") setGauge((b2.trial/b2.maxTrials)*100); }catch(_){}
+      };
+    }
+  }catch(_){}
+
+  // hide gauge on stop
+  try{
+    const _sStop=v15b_sStop || sartStop;
+    sartStop=function(){ _sStop(); try{ if(typeof showGauge==="function") showGauge(false); }catch(_){} };
+  }catch(_){}
+  try{
+    const _bStop=v15b_bStop || b2Stop;
+    b2Stop=function(){ _bStop(); try{ if(typeof showGauge==="function") showGauge(false); }catch(_){} };
+  }catch(_){}
+
+  // 2-back correctness for immediate feedback
+  function v15bB2Correct(pending, resp){
+    try{
+      if(!pending) return true;
+      if(pending.trial_index < 2) return true;
+      const target=!!pending.is_target;
+      const mode=(b2Els && b2Els.mode && b2Els.mode.value) || "target_only";
+      if(mode==="target_only"){
+        return target ? (resp==="press") : (resp!=="press");
+      }else{
+        return target ? (resp==="true") : (resp==="false");
+      }
+    }catch(_){}
+    return true;
+  }
+
+  function v15bApplyB2(ok){
+    try{
+      if(typeof flashStage==="function") flashStage(b2Els && b2Els.stage, ok);
+      const btn=document.getElementById("b2BtnTarget");
+      if(btn){
+        btn.classList.remove("fbOK","fbBAD");
+        btn.classList.add(ok ? "fbOK":"fbBAD");
+        setTimeout(()=>{ try{ btn.classList.remove("fbOK","fbBAD"); }catch(_){} }, 220);
+      }
+    }catch(_){}
+  }
+
+  try{
+    if(typeof b2RegisterResponse==="function"){
+      const _b2Reg=b2RegisterResponse;
+      b2RegisterResponse=function(resp){
+        try{
+          // ignore multiclicks for same trial
+          if(b2 && b2.pending && b2.pending.response) return;
+          const p = (b2 && b2.pending) ? b2.pending : null;
+          const ok = v15bB2Correct(p, resp);
+          const r = _b2Reg(resp);
+          v15bApplyB2(ok);
+          return r;
+        }catch(_){
+          return _b2Reg(resp);
+        }
+      };
+    }
+  }catch(_){}
+
+
+  // v15c: side gauge (right) independent of internal gauge
+  const sideGauge = () => document.getElementById("sideGauge");
+  const sideGaugePct = () => document.getElementById("sideGaugePct");
+  const sideGaugeFill = () => document.getElementById("sideGaugeFill");
+
+  function sideGaugeShow(on){
+    try{
+      const g=sideGauge();
+      if(!g) return;
+      g.style.display = on ? "flex" : "none";
+    }catch(_){}
+  }
+  function sideGaugeSet(pct){
+    try{
+      if(gaugeFrozen) return; // v24
+
+      const p=Math.max(0, Math.min(100, pct||0));
+      const t=sideGaugePct(), f=sideGaugeFill();
+      if(t) t.textContent = Math.round(p) + "%";
+      if(f) f.style.height = p + "%";
+    }catch(_){}
+  }
+
+  
+  // v15y: keep the right-side gauge strictly tied to the active test tab
+  let sideGaugeOwner = null; // "sart" | "b2" | null
+  let gaugeFrozen = false; // v24: freeze gauge updates when test is stopped
+  function updateSideGaugeVisibility(){
+    try{
+      if(typeof sart !== "undefined" && sart.running && sideGaugeOwner==="sart"){ sideGaugeShow(true); return; }
+      if(sideGaugeOwner==="b2"){
+        const cd = document.getElementById("b2Countdown");
+        const cdVisible = cd && cd.style && cd.style.display !== "none";
+        const stopEnabled = (()=>{ const sb=document.getElementById("b2StopBtn"); return sb && !sb.disabled; })();
+        if((typeof b2 !== "undefined" && b2.running) || cdVisible || stopEnabled){ sideGaugeShow(true); return; }
+      }
+      sideGaugeShow(false);
+    }catch(_){}
+  }
+  // v15y: mirror wrappers disabled (avoid cross-test updates)
+  try{
+    if(typeof setGauge==="function"){
+      const _set=setGauge;
+      setGauge=function(p){ try{ sideGaugeSet(p); }catch(_){}; return _set(p); };
+    }
+  }catch(_){}
+
+  // Ensure side gauge appears at start regardless
+  function v15cShow0(){ sideGaugeShow(true); sideGaugeSet(0); try{ if(typeof showGauge==="function") showGauge(true); if(typeof setGauge==="function") setGauge(0); }catch(_){} }
+
+  try{ const _sStart=sartStart; sartStart=function(){ v15cShow0(); return _sStart(); }; }catch(_){}
+  try{ const _bStart=b2Start; b2Start=function(){ v15cShow0(); return _bStart(); }; }catch(_){}
+
+  // v15c: stronger 2-back color difference (stage + button) and ignore multiclicks
+  function v15cApplyB2(ok){
+    try{
+      const stage = b2Els && b2Els.stage;
+      const btn = document.getElementById("b2BtnTarget");
+      if(stage){
+        stage.classList.remove("fbOK","fbBAD");
+        stage.classList.add(ok ? "fbOK" : "fbBAD");
+        setTimeout(()=>{ try{ stage.classList.remove("fbOK","fbBAD"); }catch(_){} }, 260);
+      }
+      if(btn){
+        btn.classList.remove("fbOK","fbBAD");
+        btn.classList.add(ok ? "fbOK" : "fbBAD");
+        setTimeout(()=>{ try{ btn.classList.remove("fbOK","fbBAD"); }catch(_){} }, 260);
+      }
+    }catch(_){}
+  }
+
+  function v15cB2Correct(p, resp){
+    try{
+      if(!p) return true;
+      if(p.trial_index < 2) return true;
+      const target=!!p.is_target;
+      const mode=(b2Els && b2Els.mode && b2Els.mode.value) || "target_only";
+      if(mode==="target_only"){
+        return target ? (resp==="press") : (resp!=="press");
+      }else{
+        return target ? (resp==="true") : (resp==="false");
+      }
+    }catch(_){}
+    return true;
+  }
+
+  try{
+    const _b2Reg=b2RegisterResponse;
+    b2RegisterResponse=function(resp){
+      try{
+        if(b2 && b2.pending && b2.pending.response) return; // ignore multiclick
+        const p = (b2 && b2.pending) ? b2.pending : null;
+        const ok = v15cB2Correct(p, resp);
+        const r = _b2Reg(resp);
+        v15cApplyB2(ok);
+        return r;
+      }catch(_){
+        return _b2Reg(resp);
+      }
+    };
+  }catch(_){}
+
+
+  // v15d: make sure side gauge is shown for both tests and updates whenever setGauge is called
+  try{
+    const _set0 = (typeof setGauge==="function") ? setGauge : null;
+    if(_set0){
+      setGauge = function(p){
+        try{ sideGaugeShow(true); }catch(_){}
+        try{ sideGaugeSet(p); }catch(_){}
+        return _set0(p);
+      };
+    }
+  }catch(_){}
+
+  // v15d: ensure side gauge visible when starting either test (even if other wrappers exist)
+  try{
+    const _sStartV15d = sartStart;
+    sartStart = function(){ try{ v15cShow0(); }catch(_){}; return _sStartV15d(); };
+  }catch(_){}
+  try{
+    const _bStartV15d = b2Start;
+    b2Start = function(){ try{ v15cShow0(); }catch(_){}; return _bStartV15d(); };
+  }catch(_){}
+
+  // v15d: 2-back feedback ONLY around the "Répondre" button (green if correct, red if wrong); ignore multiclicks
+  function v15dApplyB2(ok){
+    try{
+      const btn = document.getElementById("b2BtnTarget");
+      if(btn){
+        btn.classList.remove("fbOK","fbBAD");
+        btn.classList.add(ok ? "fbOK" : "fbBAD");
+        setTimeout(()=>{ try{ btn.classList.remove("fbOK","fbBAD"); }catch(_){} }, 240);
+      }
+    }catch(_){}
+  }
+
+  try{
+    const _b2RegV15d = b2RegisterResponse;
+    b2RegisterResponse = function(resp){
+      try{
+        if(b2 && b2.pending && b2.pending.response) return; // ignore multiclick same trial
+        const p = (b2 && b2.pending) ? b2.pending : null;
+        const ok = v15cB2Correct(p, resp);
+        const r = _b2RegV15d(resp);
+        v15dApplyB2(ok);
+        return r;
+      }catch(_){
+        return _b2RegV15d(resp);
+      }
+    };
+  }catch(_){}
+
+
+  // v15e: HARD guarantee side gauge works: update directly from trial counters (no dependency on setGauge)
+  function v15eShow(){ try{ sideGaugeShow(true); }catch(_){} }
+  function v15eHide(){ try{ sideGaugeShow(false); }catch(_){} }
+
+  function v15eSetFromSart(){
+    try{
+      const total = parseInt((sartEls && sartEls.nTrials && sartEls.nTrials.value) || "0", 10) || 0;
+      if(total>0){ sideGaugeSet((sart.trial/total)*100); v15eShow(); }
+    }catch(_){}
+  }
+  function v15eSetFromB2(){
+    try{
+      if(b2 && b2.maxTrials){ sideGaugeSet((b2.trial/b2.maxTrials)*100); v15eShow(); }
+    }catch(_){}
+  }
+
+  // hook starts
+  try{ const _sStart=sartStart; sartStart=function(){ v15eShow(); sideGaugeSet(0); return _sStart(); }; }catch(_){}
+  try{ const _bStart=b2Start; b2Start=function(){ v15eShow(); sideGaugeSet(0); return _bStart(); }; }catch(_){}
+
+  // hook progress updates
+  try{
+    if(typeof sartTrial==="function"){
+      const _sTrial=sartTrial;
+      sartTrial=function(){ _sTrial(); v15eSetFromSart(); };
+    }
+  }catch(_){}
+  try{
+    if(typeof b2FinalizePending==="function"){
+      const _fin=b2FinalizePending;
+      b2FinalizePending=function(){ _fin(); v15eSetFromB2(); };
+    }
+  }catch(_){}
+
+  // hook stops
+  try{ const _sStop=sartStop; sartStop=function(){ const r=_sStop(); v15eHide(); return r; }; }catch(_){}
+  try{ const _bStop=b2Stop; b2Stop=function(){ const r=_bStop(); v15eHide(); return r; }; }catch(_){}
+
+  // show gauge when entering a test tab (but keep 0%)
+  try{
+    const _setTab=setTab;
+    setTab=function(name){
+      _setTab(name);
+      if(name==="sart" || name==="b2"){ v15eShow(); }
+      else { v15eHide(); }
+    };
+  }catch(_){}
+
+})();
+
+  try{ if(b2Els && b2Els.display && !b2.running) b2Els.display.textContent="Prêt"; }catch(_){ }
+</script>
+
+  <!-- Side progress gauge -->
+  <div id="sideGauge" aria-hidden="true">
+    <div id="sideGaugePct">0%</div>
+    <div id="sideGaugeTrack"><div id="sideGaugeFill"></div></div>
+  </div>
+
+</body>
+</html>
